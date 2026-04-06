@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<title>LRTE Daily Tracker & Playbooks</title>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e; --border: #2a2a2a;
+    --accent: #e8ff47; --text: #e8e8e8; --muted: #888; --red: #ef4444; --green: #4ade80;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-weight: 300; line-height: 1.65; max-width: 900px; margin: 0 auto; padding: 20px; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+  body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); z-index: 100; transition: background 0.3s; }
+
+  /* SETUP VIEW */
+  #setupView { display: none; margin-top: 60px; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .setup-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 30px 20px; text-align: center; }
+  .setup-card h2 { font-family: 'Bebas Neue', sans-serif; font-size: 36px; letter-spacing: 2px; margin-bottom: 5px; }
+  .setup-card p { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 30px; letter-spacing: 0.1em; text-transform: uppercase;}
+  .setup-input, .setup-select { width: 100%; padding: 15px; margin-bottom: 20px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 16px; outline: none; }
+  .setup-select { appearance: none; }
+  .gen-btn { width: 100%; padding: 18px; background: var(--text); color: var(--bg); font-weight: bold; border: none; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 16px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; }
+
+  /* MAIN APP VIEW */
+  #appView { display: none; }
+  header { margin-bottom: 20px; text-align: center; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 2px; line-height: 1; }
+  .sub-logo { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
+  .rep-badge { margin-top: 15px; display: inline-block; padding: 6px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+  .nav-tabs { display: flex; gap: 10px; margin-top: 20px; background: var(--surface); padding: 5px; border-radius: 10px; border: 1px solid var(--border); }
+  .nav-tab { flex: 1; text-align: center; padding: 10px; font-family: 'DM Mono', monospace; font-size: 12px; text-transform: uppercase; cursor: pointer; border-radius: 6px; color: var(--muted); transition: all 0.2s; }
+  .nav-tab.active { background: var(--surface2); color: var(--accent); font-weight: bold; }
+
+  /* TRACKER STYLES */
+  #trackerView { max-width: 500px; margin: 0 auto; }
+  .dashboard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; margin-top: 20px; }
+  .dash-header { display: flex; justify-content: space-between; margin-bottom: 15px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .stat-row { margin-bottom: 15px; }
+  .stat-row:last-child { margin-bottom: 0; }
+  .stat-labels { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+  .stat-labels span:last-child { font-family: 'DM Mono', monospace; color: var(--accent); font-weight: 500; }
+  .progress-bg { width: 100%; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease, background-color 0.3s; }
+  .progress-fill.complete { background-color: var(--green); box-shadow: 0 0 10px rgba(74, 222, 128, 0.5); }
+  .tracker-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 0 5px; }
+  .ctrl-btn { background: none; border: none; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; padding: 5px; }
+  .ctrl-btn.active-edit { color: var(--red); font-weight: 600; }
+  .counter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+  .tap-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 30px 10px; text-align: center; cursor: pointer; transition: transform 0.1s, background 0.1s; user-select: none; position: relative; touch-action: manipulation; }
+  .tap-btn:active:not(.edit-mode) { transform: scale(0.96); border-color: var(--accent); background: var(--surface2); }
+  .tap-number { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: 1; margin-bottom: 5px; pointer-events: none; }
+  .tap-label { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; pointer-events: none; }
+  .minus-badge { position: absolute; top: 10px; left: 10px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; width: 30px; height: 30px; font-size: 20px; font-weight: 300; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 5; transition: all 0.1s; }
+  .delete-badge { position: absolute; top: -8px; right: -8px; background: var(--red); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; font-size: 16px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+  .edit-mode { animation: wiggle 0.3s infinite alternate ease-in-out; cursor: grab; }
+  .edit-mode .minus-badge { display: none; }
+  @keyframes wiggle { 0% { transform: rotate(-1deg); } 100% { transform: rotate(1deg); } }
+  .sync-btn { width: 100%; padding: 18px; background: var(--accent); border: none; color: #000; font-weight: bold; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 16px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-bottom: 20px;}
+  .sync-btn:active { transform: translateY(2px); box-shadow: none; }
+  .sync-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+  /* VAULT STYLES */
+  #memoryPage { display: none; margin-top: 20px; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .log-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 15px; margin-bottom: 10px; }
+  .log-date { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+  .log-stats { font-size: 14px; line-height: 1.5; }
+  .log-stats span { color: var(--accent); font-weight: 500; }
+  .empty-vault { text-align: center; color: var(--muted); margin-top: 40px; font-family: 'DM Mono', monospace; font-size: 12px; }
+
+  /* UNIFIED PLAYBOOK STYLES */
+  #playbookPage { display: none; margin-top: 20px; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .pb-content { display: none; padding-bottom: 40px; }
+  .pb-content h1, .pb-content h2, .pb-content .card-num, .pb-content .math-big, .pb-content .phase-name, .pb-content .phase-target, .pb-content .stat-n, .pb-content .final-big, .pb-content .trap-x { font-family: 'Bebas Neue', sans-serif; }
+  .pb-content .callout-label, .pb-content .toc-label, .pb-content .masthead-tag, .pb-content .section-num, .pb-content .card-fix, .pb-content .math-label, .pb-content .stat-l, .pb-content .phase-dates, .pb-content .tag, .pb-content .sched-time, .pb-content .sched-tag, .pb-content .sc-header span, .pb-content .id-label, .pb-content .violation-rule, .pb-content .upgrade-header span, .pb-content .lrte-label, .pb-content .role-title, .pb-content .tier-badge { font-family: 'DM Mono', monospace; text-transform: uppercase; }
+  .pb-content .toc, .pb-content .callout, .pb-content .card, .pb-content .math-feature, .pb-content .math-block, .pb-content .stat-banner, .pb-content .stat-throne, .pb-content .phase-track, .pb-content .schedule, .pb-content .non-neg-grid, .pb-content .scorecard, .pb-content .id-compare, .pb-content .trap, .pb-content .upgrade-table, .pb-content .role-card, .pb-content .final, .pb-content .creed { background: var(--surface); border: 1px solid var(--border); }
+  
+  .pb-content .masthead { margin-bottom: 64px; }
+  .pb-content .masthead h1 { font-size: clamp(52px, 10vw, 96px); line-height: .95; margin-bottom: 16px; color: #fff; }
+  .pb-content .masthead-sub { font-size: 15px; color: var(--muted); max-width: 600px; }
+  .pb-content .toc { padding: 24px; margin-bottom: 56px; border-left: 3px solid var(--accent); }
+  .pb-content .toc a { display: inline-block; color: var(--muted); text-decoration: none; font-size: 13px; margin: 3px 12px 3px 0; }
+  .pb-content .section { margin-bottom: 64px; }
+  .pb-content .section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .pb-content .section h2 { font-size: 28px; color: #fff; font-weight: 400; }
+  .pb-content .callout { padding: 18px 22px; margin: 20px 0; border-left: 3px solid var(--accent); font-size: 14px; }
+  .pb-content .callout strong { color: #fff; }
+  .pb-content .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .pb-content .card { padding: 20px; position: relative; border-top: 2px solid var(--border); }
+  .pb-content .card-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+  .pb-content .card-body { font-size: 13px; color: var(--muted); }
+  .pb-content .card-num { position: absolute; top: 14px; right: 16px; font-size: 32px; color: var(--border); line-height: 1; }
+  .pb-content .math-block, .pb-content .math-feature, .pb-content .math-throne { padding: 32px; text-align: center; margin: 24px 0; border-color: var(--accent); }
+  .pb-content .math-big, .pb-content .math-num { font-size: 72px; color: var(--accent); line-height: 1; }
+  .pb-content .stat-banner, .pb-content .stat-throne { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; background: var(--border); margin: 24px 0; }
+  .pb-content .stat-cell, .pb-content .st-cell { background: var(--surface); padding: 20px 14px; text-align: center; }
+  .pb-content .stat-n, .pb-content .st-n { font-size: 46px; line-height: 1; color: var(--accent); }
+  .pb-content .phase-row { display: grid; grid-template-columns: 170px 1fr; border-bottom: 1px solid var(--border); }
+  .pb-content .phase-row:last-child { border-bottom: none; }
+  .pb-content .phase-label { padding: 20px 16px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center; }
+  .pb-content .phase-name { font-size: 22px; color: #fff; }
+  .pb-content .phase-target { font-size: 24px; color: var(--accent); }
+  .pb-content .phase-content { padding: 20px 22px; font-size: 13px; }
+  .pb-content .phase-content p { color: var(--muted); }
+  .pb-content .phase-content strong { color: #fff; }
+  .pb-content .tag { font-size: 10px; padding: 3px 8px; border-radius: 2px; margin-right: 6px; display: inline-block; }
+  .pb-content .schedule-row { display: grid; grid-template-columns: 130px 1fr; border-bottom: 1px solid var(--border); }
+  .pb-content .schedule-row:last-child { border-bottom: none; }
+  .pb-content .sched-time { padding: 14px 16px; font-size: 11px; color: var(--accent); background: var(--surface); display: flex; align-items: center; }
+  .pb-content .sched-content { padding: 14px 18px; font-size: 13px; }
+  .pb-content .sched-content strong { color: #fff; display: block; }
+  .pb-content .sched-content span { color: var(--muted); font-size: 12px; }
+  .pb-content .non-neg-grid, .pb-content .role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .pb-content .nn-item, .pb-content .role-card { padding: 18px; border-top: 2px solid var(--accent); }
+  .pb-content .nn-item strong { display: block; font-size: 14px; color: #fff; }
+  .pb-content .nn-item p { font-size: 12px; color: var(--muted); }
+  .pb-content .sc-header, .pb-content .sc-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 80px; padding: 12px 14px; gap: 8px; }
+  .pb-content .sc-header { background: var(--surface2); }
+  .pb-content .sc-row { border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .pb-content .sc-row .name { color: #fff; }
+  .pb-content .id-compare { display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0; }
+  .pb-content .id-old { background: var(--surface); border-right: 1px solid var(--border); padding: 22px; }
+  .pb-content .id-new { background: #111; padding: 22px; }
+  .pb-content .id-quote { font-size: 15px; font-style: italic; color: #fff; }
+  .pb-content .id-old .id-quote { color: var(--muted); }
+  .pb-content .violation-list, .pb-content .killer-list, .pb-content .steps { display: flex; flex-direction: column; gap: 12px; }
+  .pb-content .violation, .pb-content .killer { padding: 16px 20px; border-left: 3px solid var(--red); background: var(--surface); border: 1px solid var(--border); }
+  .pb-content .violation-title, .pb-content .killer-title { font-size: 13px; font-weight: 600; color: #fff; }
+  .pb-content .violation-body, .pb-content .killer-body { font-size: 13px; color: var(--muted); }
+  .pb-content .trap-list { display: flex; flex-direction: column; gap: 10px; }
+  .pb-content .trap { display: flex; gap: 14px; padding: 16px; align-items: flex-start; }
+  .pb-content .trap-x { font-size: 20px; color: var(--red); }
+  .pb-content .trap-text { font-size: 13px; color: var(--muted); }
+  .pb-content .trap-text strong { color: #fff; display: block; }
+  .pb-content .final { padding: 48px 40px; text-align: center; margin-top: 40px; border-top: 3px solid var(--accent); }
+  .pb-content .final-big { font-size: clamp(36px, 8vw, 80px); color: var(--accent); line-height: 1; }
+  .pb-content hr.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+  .pb-content .role-owns { list-style: none; font-size: 13px; color: var(--muted); padding-left: 0; }
+  .pb-content .role-owns li { margin-bottom: 6px; padding-left: 12px; position: relative; }
+  .pb-content .role-owns li::before { content: '•'; position: absolute; left: 0; color: var(--accent); }
+  .pb-content .role-title { font-size: 14px; color: #fff; margin-bottom: 12px; }
+  .pb-content .upgrade-table { display: flex; flex-direction: column; }
+  .pb-content .upgrade-header, .pb-content .upgrade-row { display: grid; grid-template-columns: 2fr 1fr 1fr; padding: 14px; border-bottom: 1px solid var(--border); }
+  .pb-content .upgrade-header { background: var(--surface2); font-weight: bold; }
+  .pb-content .upgrade-row { font-size: 13px; color: var(--muted); }
+  .pb-content .upgrade-row .metric { color: #fff; }
+  .pb-content .creed { padding: 32px; border-left: 3px solid var(--accent); }
+  .pb-content .creed-label { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .pb-content .creed-line { font-size: 20px; color: #fff; font-weight: 600; line-height: 1.2; }
+  .pb-content .creed-line span { color: var(--accent); }
+  .pb-content .creed-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .progress-track { margin-top: 32px; }
+  .progress-item { margin-bottom: 16px; }
+  .progress-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+  .progress-header strong { color: #fff; }
+  .progress-header span { color: var(--muted); }
+  .bar-bg { width: 100%; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-b { background: #38bdf8; }
+  .bar-g { background: #4ade80; }
+  .bar-y { background: #fbbf24; }
+  .s-warn { color: var(--accent); font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; }
+  .lrte-block { margin-top: 40px; padding-top: 40px; border-top: 1px solid var(--border); text-align: center; }
+  .lrte-label { font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .2em; color: var(--accent); margin-bottom: 12px; }
+  .lrte-quote { font-size: 18px; color: #fff; font-style: italic; margin-bottom: 12px; }
+  .lrte-body { font-size: 13px; color: var(--muted); max-width: 600px; margin: 0 auto; }
+
+  @media (max-width: 600px) {
+    .pb-content .phase-row, .pb-content .id-compare { grid-template-columns: 1fr; }
+    .pb-content .sc-header, .pb-content .sc-row { grid-template-columns: 2fr 1fr 80px; }
+    .pb-content .sc-header span:nth-child(3), .pb-content .sc-row span:nth-child(3), .pb-content .sc-header span:nth-child(4), .pb-content .sc-row span:nth-child(4) { display: none; }
+  }
+
+  .c-ylw { color: #fbbf24 !important; } .c-grn { color: #4ade80 !important; } .c-org { color: #fb923c !important; } .c-pnk { color: #f472b6 !important; } .c-blu { color: #38bdf8 !important; } .c-gld { color: #fbbf24 !important; } .c-fir { color: #f97316 !important; } .c-bld { color: #ef4444 !important; } .c-lim { color: #a3e635 !important; } .c-prp { color: #c084fc !important; }
+  .b-ylw { border-color: #fbbf24 !important; } .b-grn { border-color: #4ade80 !important; } .b-org { border-color: #fb923c !important; } .b-pnk { border-color: #f472b6 !important; } .b-blu { border-color: #38bdf8 !important; } .b-gld { border-color: #fbbf24 !important; } .b-fir { border-color: #f97316 !important; } .b-bld { border-color: #ef4444 !important; } .b-lim { border-color: #a3e635 !important; } .b-prp { border-color: #c084fc !important; }
+  .bg-ylw { background: rgba(251,191,36,.1) !important; color: #fbbf24 !important; } .bg-grn { background: rgba(74,222,128,.1) !important; color: #4ade80 !important; } .bg-org { background: rgba(251,146,60,.1) !important; color: #fb923c !important; } .bg-pnk { background: rgba(244,114,182,.1) !important; color: #f472b6 !important; } .bg-blu { background: rgba(56,189,248,.1) !important; color: #38bdf8 !important; } .bg-gld { background: rgba(251,191,36,.1) !important; color: #fbbf24 !important; } .bg-fir { background: rgba(249,115,22,.1) !important; color: #f97316 !important; } .bg-bld { background: rgba(239,68,68,.1) !important; color: #ef4444 !important; } .bg-lim { background: rgba(163,230,53,.1) !important; color: #a3e635 !important; } .bg-prp { background: rgba(192,132,252,.1) !important; color: #c084fc !important; }
+  
+  .lrte-footer { text-align: center; margin-top: 40px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: .2em; padding-bottom: 30px; }
+</style>
+</head>
+<body>
+
+  <div id="setupView">
+    <div class="setup-card">
+      <h2>INITIALIZE TRACKER</h2>
+      <p>Configure your unique season link</p>
+      <input type="text" id="setupName" class="setup-input" placeholder="Your Name" autocomplete="off">
+      <select id="setupTier" class="setup-select">
+        <option value="" disabled selected>Target Goal...</option>
+        <option value="60">60 accts (Rookie Year)</option>
+        <option value="100">100 accts (Up and Coming)</option>
+        <option value="150">150 accts (Breakout Tier)</option>
+        <option value="200">200 accts (Tier II)</option>
+        <option value="300">300 accts (Elite)</option>
+      </select>
+      <button class="gen-btn" onclick="generateLink()">Create My Link</button>
+    </div>
+  </div>
+
+  <div id="appView">
+    <header>
+      <div class="logo">DAILY TRACKER</div>
+      <div class="sub-logo">H2b Summer Series</div>
+      <div class="rep-badge" id="repBadge">REP NAME | 0 ACCTS</div>
+      <div class="nav-tabs">
+        <div class="nav-tab active" id="tab-tracker" onclick="switchView('tracker')">Tracker</div>
+        <div class="nav-tab" id="tab-playbook" onclick="switchView('playbook')">Playbook</div>
+        <div class="nav-tab" id="tab-memory" onclick="switchView('memory')">Vault</div>
+      </div>
+    </header>
+
+    <div id="trackerView">
+      <div class="dashboard" id="dashboard">
+        <div class="dash-header"><span>Today's Progress</span><span id="tierLabel"></span></div>
+        <div id="progressBarsContainer"></div>
+      </div>
+      <div class="tracker-controls" id="trackerControls">
+        <button class="ctrl-btn" onclick="addCustomCounter()">+ Add Counter</button>
+        <button class="ctrl-btn" id="editBtn" onclick="toggleEditMode()">Edit Layout</button>
+      </div>
+      <div class="counter-grid" id="countersGrid"></div>
+      <button class="sync-btn" id="syncBtn" onclick="syncData()">SEND IT 🚀</button>
+    </div>
+
+    <div id="memoryPage"><div id="vaultContainer"></div></div>
+
+    <div id="playbookPage">
+      
+      <div id="pb-60" class="pb-content">
+        <div class="masthead">
+          <div class="masthead-tag">Rookie Year · First Summer Playbook</div>
+          <h1>YOUR FIRST<br><span class="c-grn">60</span><br>ACCOUNTS.</h1>
+          <p class="masthead-sub">You've never done this before. That's okay — this document assumes nothing except that you show up. Everything else is in here. Follow it and 60 accounts is a math problem, not a miracle.</p>
+        </div>
+
+        <div class="callout b-grn">
+          <div class="callout-label c-grn">Before You Start</div>
+          60 accounts isn't where legends are made. It's where <strong>habits are built, belief is earned, and the foundation for everything else gets laid.</strong> The reps who hit 100 next year are the ones who took their first summer seriously — even when the numbers felt small. You don't need to be the best. You need to be consistent. That's the whole game right now.
+        </div>
+
+        <div class="toc b-grn">
+          <div class="callout-label c-grn">Jump to section</div>
+          <a href="#pb60-math">The Math</a>
+          <a href="#pb60-first-sale">Getting Your First Sale</a>
+          <a href="#pb60-phases">4 Phases</a>
+          <a href="#pb60-daily">Daily Schedule</a>
+          <a href="#pb60-nonneg">Non-Negotiables</a>
+          <a href="#pb60-scorecard">Scorecard</a>
+          <a href="#pb60-mindset">Mindset</a>
+          <a href="#pb60-killers">Rookie Killers</a>
+          <a href="#pb60-traps">Traps</a>
+        </div>
+
+        <div class="section" id="pb60-math">
+          <div class="section-header"><span class="section-num">01</span><h2>The Math to 60</h2></div>
+          <div class="callout b-grn">
+            <div class="callout-label c-grn">The Only Number That Matters</div>
+            60 accounts over a full summer isn't 60 big days. It's <strong>small, consistent effort every single day.</strong> The math is more forgiving than you think.
+          </div>
+          <div class="math-block b-grn">
+            <div class="math-big c-grn">0.42</div>
+            <div class="math-label">accounts per day · 144 knocking days (Apr 13 – Sep 27) · = 60 accounts.</div>
+          </div>
+          <div class="stat-banner">
+            <div class="stat-cell"><div class="stat-n c-grn">30</div><div class="stat-l">Contacts / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-ylw">15</div><div class="stat-l">Full Pitches / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-blu">2.8%</div><div class="stat-l">Close Rate Target</div></div>
+            <div class="stat-cell"><div class="stat-n c-grn">9:01</div><div class="stat-l">Last Door PM</div></div>
+          </div>
+          <div class="callout b-blu" style="margin-top: 20px;">
+            <div class="callout-label c-blu">What 0.42 Actually Means</div>
+            Some days you'll get 0. Some days you'll get 2. <strong>It averages out.</strong> A zero day followed by a 1-account day is exactly on pace. Don't spiral over zeroes. Stack consistent effort and the math works itself out over 24 weeks.
+          </div>
+          <div class="card-grid">
+            <div class="card b-grn">
+              <div class="card-num">1</div>
+              <div class="card-title">Contacts Fuel Everything</div>
+              <div class="card-body">30 contacts/day feels like a lot on Day 1. By Week 3 it's your rhythm. Hit 30 and the pitches follow. Pitches follow and accounts follow. Control the inputs — the outputs take care of themselves.</div>
+              <div class="card-fix c-grn">→ 30 contacts is your starting floor</div>
+            </div>
+            <div class="card b-ylw">
+              <div class="card-num">2</div>
+              <div class="card-title">The Script Is Your Best Friend</div>
+              <div class="card-body">You're new. You don't need to be clever — you need to be consistent. Run the script exactly as trained. It's been tested on thousands of doors. Trust it more than you trust your instincts right now.</div>
+              <div class="card-fix c-ylw">→ Script x5 out loud every morning</div>
+            </div>
+            <div class="card b-blu">
+              <div class="card-num">3</div>
+              <div class="card-title">The Zero Days Lie to You</div>
+              <div class="card-body">A day with zero accounts feels like you're failing. You're not. You're building skill with every door, every objection, every rejection. The accounts come after the reps — not instead of them.</div>
+              <div class="card-fix c-blu">→ Never judge a day by accounts alone</div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-first-sale">
+          <div class="section-header"><span class="section-num">02</span><h2>Getting Your First Sale</h2></div>
+          <div class="callout b-grn">
+            <div class="callout-label c-grn">Why This Section Exists</div>
+            The first sale is different from every sale after it. It's not just a number — it's the proof that this is real. <strong>Until you get it, you haven't fully believed it yet.</strong> Everything in this section is about getting that first one as fast as possible.
+          </div>
+          <div class="steps" style="margin-top: 20px;">
+            <div class="schedule-row">
+              <div class="sched-time" style="font-size:24px; justify-content:center; color: var(--green);">1</div>
+              <div class="sched-content">
+                <strong>Run the Script Exactly</strong>
+                <span>Word for word. Don't improvise yet. Your instincts aren't calibrated — the script is. Deviation slows your first sale down by weeks. Master the script first, then evolve it with your leader's guidance.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time" style="font-size:24px; justify-content:center; color: var(--green);">2</div>
+              <div class="sched-content">
+                <strong>Volume Before Perfection</strong>
+                <span>Your first sale comes from volume, not from a perfect pitch. You need at-bats. 30 contacts/day gives you 15 pitches. One of those is your first account. But only if you get to the door.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time" style="font-size:24px; justify-content:center; color: var(--green);">3</div>
+              <div class="sched-content">
+                <strong>Ask Every Question You Have — Morning Only</strong>
+                <span>During training and correlation meeting, ask everything. Every confusion you carry to the doors costs you pitches. Clear your head before 2 PM, then execute without second-guessing.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time" style="font-size:24px; justify-content:center; color: var(--green);">4</div>
+              <div class="sched-content">
+                <strong>Don't Prejudge Doors</strong>
+                <span>The house with the beat-up truck in the driveway. The apartment you think won't qualify. The person who looks annoyed before you open your mouth. Knock anyway. Every. Door. You will be wrong constantly about who says yes.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time" style="font-size:24px; justify-content:center; color: var(--green);">5</div>
+              <div class="sched-content">
+                <strong>Survive the Rejection Long Enough to Win</strong>
+                <span>Most rookies quit before their first sale because rejection feels personal. It is not personal. It is a numbers game. If you stay consistent — 30 contacts, 15 pitches, every day — the sale comes. It always comes. Stay in long enough to receive it.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time" style="font-size:24px; justify-content:center; color: var(--green);">6</div>
+              <div class="sched-content">
+                <strong>Celebrate It — Then Reset Immediately</strong>
+                <span>Your first sale deserves 10 seconds of joy. Then you're back to work. The reps who let one sale carry them for two days lose a week of momentum. Feel it, lock it in as proof, then go get the next one.</span>
+              </div>
+            </div>
+          </div>
+          <div class="callout b-grn" style="margin-top: 20px;">
+            <div class="callout-label c-grn">The First Sale Timeline</div>
+            Most new reps get their first sale between <strong>Day 3 and Day 10.</strong> If you're in Day 7 and still at zero — that's normal. Keep going. The moment it clicks, the second and third come much faster.
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-phases">
+          <div class="section-header"><span class="section-num">03</span><h2>The 4 Phases — Apr 13 to Sep 27</h2></div>
+          <div class="callout b-grn">
+            <div class="callout-label c-grn">The Season Frame</div>
+            Your summer has a shape. Each phase has a different feel and a different focus. Know which one you're in — and what it asks of you.
+          </div>
+          <div class="phase-track" style="margin-top: 20px;">
+            <div class="phase-row">
+              <div class="phase-label"><div class="phase-name">Ignition</div><div class="phase-dates">Apr 13 – Apr 26</div><div class="phase-target c-grn">~3 Accts</div></div>
+              <div class="phase-content">
+                <strong>Survive. Learn. Get Your First Sale.</strong>
+                <p>2 weeks · ~12 knocking days. Everything is new and uncomfortable. That's correct — it should be. Your only job is to run the script, hit 30 contacts per day, ask every question in the morning, and get one sale on the board. Don't measure yourself against anyone yet. Measure yourself against whether you did the work today. Target: 1–2 accounts per week, ~3 total.</p>
+                <div class="phase-tags"><span class="tag bg-grn">Script word for word</span> <span class="tag bg-ylw">First sale on board</span> <span class="tag bg-blu">Ask everything</span> <span class="tag bg-bld">30 contacts / day</span></div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label"><div class="phase-name">Build</div><div class="phase-dates">Apr 27 – May 24</div><div class="phase-target c-grn">~11 Accts</div></div>
+              <div class="phase-content">
+                <strong>Find Your Rhythm. The Process Clicks Here.</strong>
+                <p>4 weeks · ~24 knocking days. You've sold before now. The script is becoming natural. You're starting to see patterns in who says yes and why. This is where daily habits lock in permanently — or don't. Your morning prep, your area discipline, your end-of-day review. Build it now. You'll carry it through the rest of the summer. Target: ~2 accounts per week, ~8 new accounts, cumulative ~11.</p>
+                <div class="phase-tags"><span class="tag bg-grn">Habits locking in</span> <span class="tag bg-ylw">2+ accts / week</span> <span class="tag bg-blu">Same area 3 days</span></div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label"><div class="phase-name">Grind</div><div class="phase-dates">May 25 – Jul 19</div><div class="phase-target c-grn">~35 Accts</div></div>
+              <div class="phase-content">
+                <strong>The Long Middle. This Is Where 60 Is Decided.</strong>
+                <p>8 weeks · ~48 knocking days. The heat hits. The novelty wears off. The rejection stacks up. This is the phase that decides your season — not because it's the hardest, but because it's the longest. Reps who stay locked to their daily standard in weeks 6–10 finish at 60+. Reps who drift finish at 30. Hold the standard. Every single day. Target: ~3 accounts per week, ~24 new accounts, cumulative ~35.</p>
+                <div class="phase-tags"><span class="tag bg-bld">Mental toughness</span> <span class="tag bg-grn">3+ accts / week</span> <span class="tag bg-ylw">Hold the standard</span> <span class="tag bg-blu">9:01 last door</span></div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label"><div class="phase-name">Finish</div><div class="phase-dates">Jul 20 – Sep 27</div><div class="phase-target c-grn">60 Accts</div></div>
+              <div class="phase-content">
+                <strong>You're Close. Don't Let Up Now.</strong>
+                <p>10 weeks · ~60 knocking days. Entering at ~35 accounts, you need 25 more. That's less than 3 per week — the easiest target of the summer — but only if you stay fully on standard. This is when tired reps coast and land at 45. You don't coast. You finish the summer the same way you started it: showing up, hitting contacts, running the pitch. Target: 25 new accounts, finish at 60+.</p>
+                <div class="phase-tags"><span class="tag bg-grn">No coasting</span> <span class="tag bg-ylw">Finish like you started</span> <span class="tag bg-blu">60 is the floor</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="callout b-grn" style="margin-top: 20px;">
+            <div class="callout-label c-grn">Season at a Glance · Apr 13 → Sep 27</div>
+            <strong>24 weeks · ~144 knocking days.</strong> Hit the phase targets and 60 is locked before mid-September. Two weeks left to push beyond it.
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-daily">
+          <div class="section-header"><span class="section-num">04</span><h2>Your Ideal Daily Schedule</h2></div>
+          <div class="callout b-grn">
+            <div class="callout-label c-grn">The Golden Rule</div>
+            <strong>Structure your day before the day happens to you.</strong> Rookies who wing it average 25. Rookies with a daily structure hit 60.
+          </div>
+          <div class="schedule" style="margin-top: 20px;">
+            <div class="schedule-row"><div class="sched-time c-grn">8:00–10:30</div><div class="sched-content"><strong>Wake + Personal Prep <span class="tag bg-grn">Foundation</span></strong><span>Eat. Shower. Run your script x5 out loud — not in your head, out loud. You want your mouth to know the words before your nerves have a chance to scramble them. Arrive ready.</span></div></div>
+            <div class="schedule-row"><div class="sched-time c-grn">11:00–11:30</div><div class="sched-content"><strong>Rookie Training <span class="tag bg-grn">Learn</span></strong><span>Be early. Be present. Write one thing down that you'll use today. This isn't filler — every technique you pick up here compounds across 5,000+ doors this season.</span></div></div>
+            <div class="schedule-row"><div class="sched-time c-grn">11:30–12:00</div><div class="sched-content"><strong>Correlation Meeting <span class="tag bg-grn">Align</span></strong><span>Listen more than you talk. Set your personal target out loud — how many contacts, how many pitches today. Ask any remaining questions. Leave with zero confusion.</span></div></div>
+            <div class="schedule-row"><div class="sched-time c-ylw">12:00–1:15</div><div class="sched-content"><strong>Lunch — Fast + Focused <span class="tag bg-ylw">Refuel</span></strong><span>Eat real food. Don't skip it — your energy at 7 PM depends on what you ate at noon. Don't let lunch stretch to 2 hours of hanging out. You have doors waiting.</span></div></div>
+            <div class="schedule-row"><div class="sched-time c-ylw">1:15–2:00</div><div class="sched-content"><strong>Pre-Knock Mindset <span class="tag bg-ylw">Switch</span></strong><span>Map your area before you arrive. Know your route. Say your opener three more times. Ask yourself: "What would I do differently on the first rejection?" Then go answer that question.</span></div></div>
+            <div class="schedule-row"><div class="sched-time c-blu">2:00–9:01</div><div class="sched-content"><strong>DOORS ⚡ <span class="tag bg-blu">This Is the Job</span></strong><span>30 contacts. 15 pitches. Last door at 9:01 PM. No prejudging houses. No long breaks. Knock, pitch, move. You learn more in 6 hours at the door than in 6 hours of anything else.</span></div></div>
+            <div class="schedule-row"><div class="sched-time c-grn">9:00–9:20</div><div class="sched-content"><strong>End-of-Day Review <span class="tag bg-grn">Grow</span></strong><span>Contacts hit. Pitches thrown. Accounts. What objection stopped you today? What's the better answer? Write it down. This 20 minutes is how you get sharper every single day.</span></div></div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-nonneg">
+          <div class="section-header"><span class="section-num">05</span><h2>Daily Non-Negotiables</h2></div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom: 20px;">These are your daily floor. Not goals — floor. On your worst day, these still happen. No exceptions, no justifications.</p>
+          <div class="non-neg-grid">
+            <div class="nn-item b-grn"><strong>30+ Contacts</strong><p>Every person you speak with at a door. This is your activity engine. Some days 30 feels impossible. Do it anyway. The reps who skip 30 on bad days average 20 — and 20/day gets you to 35 accounts, not 60.</p></div>
+            <div class="nn-item b-ylw"><strong>15+ Full Pitches</strong><p>A full pitch, every qualified contact. Not a half-pitch. Not "I tried but they weren't interested." Run the full script every time. 15 pitches at 2.8% close = 0.42 accounts/day. That's exactly 60.</p></div>
+            <div class="nn-item b-blu"><strong>Script x5 Out Loud — Morning</strong><p>Before you leave your apartment. Out loud. Every morning. Your pitch sharpens or dulls daily — there's no neutral. Five script reps in the morning keeps it sharp.</p></div>
+            <div class="nn-item b-grn"><strong>Last Door 9:01 PM</strong><p>Not 7:30 when the sun starts going down. Not 8:00 because you're tired. 9:01. That last hour-and-a-half after most rookies go home is yours. Own it. It's worth 10–15 accounts over the season.</p></div>
+            <div class="nn-item b-ylw"><strong>Same Area 3 Days Minimum</strong><p>Area mastery makes everything easier — faster walks, warmer neighbors, more confidence. Don't jump areas every day chasing a fresh start. You are the variable, not the area.</p></div>
+            <div class="nn-item b-blu"><strong>End-of-Day Review — 20 Minutes</strong><p>One objection. What was it? What's the better answer? Write it. Review it in the morning. This is the habit that separates reps who hit 60 from reps who plateau at 40 and can't figure out why.</p></div>
+          </div>
+          <div class="callout b-grn" style="margin-top: 20px;">
+            <div class="callout-label c-grn">Weekly Honest Check</div>
+            Every Friday: <strong>Did I hit 30 contacts and 15 pitches every day this week?</strong> If yes — you're building something real. If not — don't justify it. Just fix it next week before it becomes a habit.
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-scorecard">
+          <div class="section-header"><span class="section-num">06</span><h2>Your Daily Scorecard</h2></div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom:16px;">Track four things every day. Nothing more. If your contacts and pitches are on standard but accounts are low — it's pitch. If contacts are low — it's effort. The numbers tell you exactly where to look.</p>
+          <div class="scorecard">
+            <div class="sc-header"><span>Metric</span><span>Daily Floor</span><span>Weekly</span><span>Season</span><span>Status</span></div>
+            <div class="sc-row"><span class="name">Contacts</span><span>30</span><span>210</span><span>~4,320</span><span class="s-warn c-grn">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Full Pitches</span><span>15</span><span>105</span><span>~2,160</span><span class="s-warn c-grn">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Last Door</span><span>9:01 PM</span><span>every day</span><span>non-neg</span><span class="s-warn c-grn">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Accounts</span><span>0.42</span><span>~3</span><span>60+</span><span class="s-warn c-grn">Track Daily</span></div>
+          </div>
+          <div class="progress-track">
+            <div style="font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--green); margin-top: 8px;">Phase Milestones · Apr 13 → Sep 27</div>
+            <div class="progress-item"><div class="progress-header"><strong>Ignition — Apr 26</strong><span>~3 accounts</span></div><div class="bar-bg"><div class="bar-fill bar-b" style="width: 5%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Build — May 24</strong><span>~11 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-g" style="width: 18%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Grind — Jul 19</strong><span>~35 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-y" style="width: 58%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Finish — Sep 27</strong><span>60+ accounts</span></div><div class="bar-bg"><div class="bar-fill bar-g" style="width: 100%"></div></div></div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-mindset">
+          <div class="section-header"><span class="section-num">07</span><h2>The Mindset You Need</h2></div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ New Rep Thinking</div><div class="id-quote">"I hope I can sell. Maybe I'm not built for this."</div></div>
+            <div class="id-new"><div class="id-label c-grn">✓ 60-Account Mindset</div><div class="id-quote">"I don't need talent. I need 30 contacts and 15 pitches today. That's it."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Rejection Spiral</div><div class="id-quote">"I got 8 no's in a row. This area is dead. Nothing is working."</div></div>
+            <div class="id-new"><div class="id-label c-grn">✓ Math Frame</div><div class="id-quote">"8 no's means I'm statistically closer to a yes. Keep going. The next door is a new conversation."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Comparison Trap</div><div class="id-quote">"That rep already has 5 accounts and it's only Week 2. I'm behind."</div></div>
+            <div class="id-new"><div class="id-label c-grn">✓ Process Focus</div><div class="id-quote">"Did I hit 30 contacts and 15 pitches today? That's the only question. Everything else is noise."</div></div>
+          </div>
+          <div class="callout b-grn" style="margin-top: 20px;">
+            <div class="callout-label c-grn">The One Reset That Works</div>
+            After a bad door, bad hour, or bad day — say this and mean it: <strong>"Next door."</strong> That's it. Not a motivational speech. Not a review of what went wrong. Just: next door. Move. Go.
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-killers">
+          <div class="section-header"><span class="section-num">08</span><h2>The Rookie Killers</h2></div>
+          <div class="callout b-bld">
+            <div class="callout-label c-bld">Honest Warning</div>
+            These aren't hypothetical. <strong>Most rookies who don't hit 60 accounts fall on one of these five things.</strong> Read them carefully and check yourself against them weekly.
+          </div>
+          <div class="violation-list" style="margin-top: 20px;">
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">1. Quitting Mentally Before Quitting Physically</div>
+              <div class="violation-body">You're still knocking, but you stopped believing a yes is coming. Your body is there but your pitch drops in energy, speed, and confidence. Customers feel this. A dead pitch doesn't close. If you catch yourself going through the motions — stop, reset, run your opener out loud, and go back with full energy.</div>
+              <div class="violation-rule c-bld">KILLER: A checked-out rep is invisible at the door</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">2. Not Hitting 30 Contacts on Hard Days</div>
+              <div class="violation-body">When the area feels slow, when you're tired, when it's hot — contacts dip to 18, 20, 22. That's where 60-account seasons go to die. A day with 20 contacts instead of 30 costs you 0.28 accounts. Do that 20 times and you've lost 5–6 accounts without a single bad pitch. The floor is 30. Every day.</div>
+              <div class="violation-rule c-bld">KILLER: 20 contacts/day averages to 35 accounts, not 60</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">3. Improvising the Script Too Early</div>
+              <div class="violation-body">By Week 3 you'll have an urge to rewrite the pitch in your own words. Resist it. The script was engineered through thousands of conversations. Your instincts haven't been yet. Wait until you've closed 20+ accounts before you start experimenting — and do it with your leader's input, not alone.</div>
+              <div class="violation-rule c-bld">KILLER: Self-edited scripts tank close rates in Weeks 3–5</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">4. Letting a Slow Week Become a Slow Month</div>
+              <div class="violation-body">Zero accounts Monday, zero Tuesday — by Wednesday you're carrying the weight of the week and it affects everything. Slow weeks are normal. They're data, not verdicts. Hit your contacts and pitches in a slow week and you're still on track. The accounts catch up. Don't let a slow patch rewrite your identity.</div>
+              <div class="violation-rule c-bld">KILLER: One slow week compounds into a habit of slow weeks</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">5. Going Home Before 9:01</div>
+              <div class="violation-body">The last 90 minutes of the knock window — 7 to 9:01 PM — is when most rookies are already in their cars. People are home from work. Kids are fed. The house is settled. It's actually the best time to knock. But only if you're still there. 9:01 last door. Non-negotiable.</div>
+              <div class="violation-rule c-bld">KILLER: Early exits cost 10–15 accounts over the season</div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="pb60-traps">
+          <div class="section-header"><span class="section-num">09</span><h2>Traps to Avoid</h2></div>
+          <div class="trap-list">
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Comparing Yourself to Second-Year Reps</strong>
+                They've already survived what you're going through right now. They have 2,000 doors of experience on you. Your only comparison is: did I hit my standard today?
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Treating Zero-Account Days as Failure</strong>
+                A zero-account day where you hit 30 contacts and 15 pitches is not a failure — it's a deposit. The accounts are coming. Don't judge the season by a single day.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Skipping the End-of-Day Review When You're Tired</strong>
+                That's exactly when it matters most. A tired rep who reviews one objection tonight handles it better tomorrow. A tired rep who skips it repeats the same mistake for two more weeks.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Waiting to Feel Confident Before Pitching Hard</strong>
+                Confidence comes from closing. Closing comes from pitching. Pitching comes from knocking. You don't wait to feel ready — you go knock until you feel ready. That's the only sequence that works.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Treating 60 as "Not That Many"</strong>
+                60 accounts means you walked up to 4,000+ doors and convinced 60 strangers to trust you with their home. That is not small. That is a real accomplishment. But you have to finish to earn it.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Quitting the Standard Once You Hit 50</strong>
+                50 accounts feels like a win. It's not finished. Hold the standard through September 27. The reps who finish at 65–70 are the ones who didn't ease up at 50. And those 5–10 extra accounts are the ones they'll remember next off-season when they're deciding whether to come back.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="final b-grn">
+          <div class="final-big c-grn">YOUR FIRST<br>SUMMER<br>STARTS<br><span class="c-grn">NOW.</span></div>
+          <p class="final-sub">30 contacts. 15 pitches. Last door at 9:01.<br>Every day. April 13 to September 27.<br>You don't need to be the best rep on the team.<br>You just need to be the most consistent version of yourself — every single day.</p>
+          <div class="lrte-block">
+            <div class="lrte-label c-grn">L · R · T · E</div>
+            <p class="lrte-quote">Life Responds To Effort.</p>
+            <p class="lrte-body">Not to talent. Not to confidence. Not to how you feel on a Wednesday in June when you haven't sold in three days. Effort — showing up, hitting your contacts, running your full pitch, staying until 9:01, reviewing one objection before bed. That's it. That's the whole formula. Life is watching. Show it what you've got.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="pb-100" class="pb-content">
+        <div class="masthead">
+          <div class="masthead-tag">Rookie LRTE Rep Playbook · Road to 100</div>
+          <h1>YOUR <span class="c-ylw">100</span><br>BLUEPRINT</h1>
+          <p class="masthead-sub">The exact framework to hit 100 accounts your first summer. No guessing. No coasting. This is the system that produces rookies who actually deliver.</p>
+        </div>
+
+        <div class="toc b-ylw">
+          <div class="toc-label c-ylw">Jump to section</div>
+          <a href="#pb100-math">The Math</a>
+          <a href="#pb100-phases">4 Phases</a>
+          <a href="#pb100-daily">Daily Schedule</a>
+          <a href="#pb100-nonneg">Non-Negotiables</a>
+          <a href="#pb100-scorecard">Scorecard</a>
+          <a href="#pb100-mindset">Mindset</a>
+          <a href="#pb100-killers">Rookie Killers</a>
+          <a href="#pb100-traps">Traps to Avoid</a>
+          <a href="#pb100-leader">Your Leader's Role</a>
+        </div>
+
+        <section class="section" id="pb100-math">
+          <div class="section-header">
+            <span class="section-num">01</span>
+            <h2>The Math to 100</h2>
+          </div>
+          <div class="callout b-ylw">
+            <div class="callout-label c-ylw">The Only Number That Matters</div>
+            100 accounts isn't a moonshot. It's <strong>math + discipline.</strong> Break it down and it becomes obvious.
+          </div>
+          <div class="math-block b-ylw">
+            <div class="math-big c-ylw">0.7</div>
+            <div class="math-label">accounts per day · ~144 knocking days (Apr 13 – Sep 27) · = 100 accounts. That's it.</div>
+          </div>
+          <div class="stat-banner">
+            <div class="stat-cell"><div class="stat-n c-ylw">50</div><div class="stat-l">Contacts / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-org">25</div><div class="stat-l">Full Pitches / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-blu">9:01</div><div class="stat-l">Last Door PM</div></div>
+            <div class="stat-cell"><div class="stat-n c-ylw">100</div><div class="stat-l">Accounts · Season</div></div>
+          </div>
+          <div class="card-grid" style="margin-top: 20px;">
+            <div class="card b-ylw">
+              <div class="card-title">Contacts Feed Pitches</div>
+              <div class="card-body">50 contacts → 25 pitches → accounts. The funnel is predictable. Protect the top of it. When accounts dry up, trace it back: were you actually hitting 50 contacts?</div>
+              <div class="card-fix c-ylw">→ Inputs are the only thing you fully control</div>
+            </div>
+            <div class="card b-org">
+              <div class="card-title">25 Pitches Is the Engine</div>
+              <div class="card-body">At a 2–3% close rate, 25 pitches/day over the summer puts you at 105–157 accounts. Below 25 pitches and you're gambling on your close rate to bail you out. Don't.</div>
+              <div class="card-fix c-org">→ Throw the pitch. Every time. No shortcuts.</div>
+            </div>
+            <div class="card b-blu">
+              <div class="card-title">9:01 Is Non-Negotiable</div>
+              <div class="card-body">That last hour — 8 to 9 PM — is when 80% of reps have already gone home. It's the least competitive hour of the day. Own it. Every night. That's where your edge lives.</div>
+              <div class="card-fix c-blu">→ Last door at 9:01. No exceptions.</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-phases">
+          <div class="section-header">
+            <span class="section-num">02</span>
+            <h2>The 4 Phases of Your Summer</h2>
+          </div>
+          <div class="callout b-ylw">
+            <div class="callout-label c-ylw">The Frame</div>
+            Your summer isn't one long grind. It's <strong>four distinct phases</strong> — each with a different goal. Know which phase you're in and execute accordingly.
+          </div>
+          <div class="phase-track" style="margin-top: 20px;">
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Ignition</div>
+                <div class="phase-dates">Apr 13 – Apr 26</div>
+                <div class="phase-target c-ylw">~6 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Learn the System. Get Your First Sale.</strong>
+                <p>2 weeks · ~12 knocking days. You don't know what you don't know yet — and that's fine. Your only job is to run the script exactly as trained, hit your contact and pitch numbers every single day, and get your first account on the board. Target: 3 accounts per week minimum. One sale builds belief. Belief builds everything else. Don't benchmark yourself against veterans yet — benchmark yourself against the daily standard.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-ylw">Script mastery</span>
+                  <span class="tag bg-org">First sale</span>
+                  <span class="tag bg-grn">3+ accts / week</span>
+                  <span class="tag bg-bld">Ask everything</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Build</div>
+                <div class="phase-dates">Apr 27 – May 24</div>
+                <div class="phase-target c-ylw">~23 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Find Your Rhythm. Lock In the Habits.</strong>
+                <p>4 weeks · ~24 knocking days. You know enough to be dangerous now. Build your daily structure — same wake time, same prep, same area. This phase is where reps either build a foundation or start drifting. Push volume. 50 contacts / 25 pitches every day without exception. Target: ~4 accounts per week, 17 new accounts this phase, cumulative total of ~23.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-ylw">Non-negotiables locked</span>
+                  <span class="tag bg-org">4+ accts / week</span>
+                  <span class="tag bg-blu">Same area mastery</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Grind</div>
+                <div class="phase-dates">May 25 – Jul 19</div>
+                <div class="phase-target c-ylw">~57 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Peak Season. This Is Where 100 Is Won or Lost.</strong>
+                <p>8 weeks · ~48 knocking days. Full summer heat. Longest stretch. Highest daily output. This is where the separation happens — reps who built strong habits in Phase 2 compound here, reps who drifted fall apart. Target: ~5–6 accounts per week, 34 new accounts this phase, cumulative total of ~57. You do not negotiate volume. 9:01 last door every night.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-bld">Mental toughness</span>
+                  <span class="tag bg-ylw">5–6 accts / week</span>
+                  <span class="tag bg-org">9:01 every night</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Close Out</div>
+                <div class="phase-dates">Jul 20 – Sep 27</div>
+                <div class="phase-target c-ylw">100+ Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Finish Strong. Don't Coast to the Line.</strong>
+                <p>10 weeks · ~60 knocking days. You're tired. Everyone is. The reps who coast here finish at 85. The reps who push finish at 110+. Entering this phase at 57 accounts, you only need 43 more over 10 weeks — that's 4–5 per week, very achievable at your standard. The fatal mistake is treating 100 as a finish line instead of a floor. Target: 45+ new accounts, close at 100–115+.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-ylw">4–5 accts / week</span>
+                  <span class="tag bg-grn">Urgency spike</span>
+                  <span class="tag bg-org">100 is the floor</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="callout b-ylw" style="margin-top: 20px;">
+            <div class="callout-label c-ylw">Season at a Glance · Apr 13 → Sep 27</div>
+            <strong>24 weeks · ~144 knocking days.</strong> Hit your phase targets and 100 is secured before mid-September — leaving 2+ weeks to push beyond it.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-daily">
+          <div class="section-header">
+            <span class="section-num">03</span>
+            <h2>Your Ideal Daily Schedule</h2>
+          </div>
+          <div class="callout b-ylw">
+            <div class="callout-label c-ylw">The Golden Rule</div>
+            <strong>Structure your day before the day starts.</strong> Reactive reps average 50. Structured reps average 100+.
+          </div>
+          <div class="schedule" style="margin-top: 20px;">
+            <div class="schedule-row">
+              <div class="sched-time c-ylw">8:00–10:30</div>
+              <div class="sched-content">
+                <strong>Wake + Personal Prep</strong>
+                <span>Eat. Shower. Mindset. No scrolling. Run your script out loud x5 before you leave the house. You're building something this summer — treat morning like the opening of your workday. Arrive ready, not warming up.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-ylw">11:00–11:30</div>
+              <div class="sched-content">
+                <strong>Rookie Training</strong>
+                <span>Be early. Be engaged. Take one note you'll use today. This is not the time to wake up — you're already locked in from prep.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-ylw">11:30–12:00</div>
+              <div class="sched-content">
+                <strong>Correlation Meeting</strong>
+                <span>Align on the day. Hear from your leader. Set your personal targets for contacts, pitches, and accounts. Leave this room with a number in your head.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-org">12:00–1:15</div>
+              <div class="sched-content">
+                <strong>Lunch — Fast + Focused</strong>
+                <span>Eat. Refuel. Don't linger. Don't let lunch become a 2-hour hang. Every extra 15 minutes here is a pitch you didn't throw.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-org">1:15–2:00</div>
+              <div class="sched-content">
+                <strong>Pre-Knock Mindset</strong>
+                <span>Map your area. Set your route. Visualize your opener. Ask yourself: "If I was already a 100-account rep, how would I show up at the next door?" Then go be that rep.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-blu">2:00–9:01</div>
+              <div class="sched-content">
+                <strong>DOORS — This Is Your Job ⚡</strong>
+                <span>50+ contacts. 25+ pitches. Last door at 9:01 PM — non-negotiable. No wandering. No hour-long teammate convos. Knock, pitch, move. Same area mastery. The rep who knocks at 9:01 when everyone else went home at 8 is the rep who hits 100.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-ylw">9:30–10:00</div>
+              <div class="sched-content">
+                <strong>End-of-Day Review</strong>
+                <span>Contacts hit. Pitches thrown. Accounts sold. One objection you'll handle better tomorrow. This 30 minutes compounds faster than any ride-along.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-nonneg">
+          <div class="section-header">
+            <span class="section-num">04</span>
+            <h2>Daily Non-Negotiables</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom: 20px;">These are not suggestions. These are the floor. Every day. No exceptions. Not when you're tired. Not when the area feels slow. Not ever.</p>
+          <div class="non-neg-grid">
+            <div class="nn-item b-ylw">
+              <strong>50+ Contacts</strong>
+              <p>Every person you speak to at a door — that's a contact. 50 minimum. Not 40. Not "close to 50." Fifty. This is your activity floor that everything else builds on.</p>
+            </div>
+            <div class="nn-item b-org">
+              <strong>25+ Pitches</strong>
+              <p>A contact only counts when you throw the pitch. Getting someone to the door means nothing if you don't run the full presentation. 25 full pitches per day — no shortcuts, no half-reps.</p>
+            </div>
+            <div class="nn-item b-grn">
+              <strong>Script Out Loud x5</strong>
+              <p>Every morning before you leave the house. Not in your head — out loud. Your pitch sharpens daily or it dulls daily. No middle ground.</p>
+            </div>
+            <div class="nn-item b-blu">
+              <strong>Last Door at 9:01 PM</strong>
+              <p>Not 8:45. Not "when it gets dark." 9:01. The reps who knock at 9:01 when the rest of the team went home at 8 are the reps who win the summer. That extra hour is yours for the taking — most rookies leave it on the table.</p>
+            </div>
+            <div class="nn-item b-ylw">
+              <strong>Same Area 3–4 Days</strong>
+              <p>Area mastery = faster openers, warmer referrals, more confidence per block. Don't jump areas chasing a reset. Own your area first.</p>
+            </div>
+            <div class="nn-item b-org">
+              <strong>End-of-Day Log</strong>
+              <p>Contacts. Pitches. Accounts. One objection to sharpen. Takes 5 minutes. This habit alone separates the reps who improve weekly from the ones who plateau in Week 4.</p>
+            </div>
+          </div>
+          <div class="callout b-ylw" style="margin-top: 20px;">
+            <div class="callout-label c-ylw">Weekly Check-In</div>
+            Every Friday: <strong>Did I hit 50 contacts and 25 pitches every day this week?</strong> If yes — your accounts will follow. If not — fix the inputs, not the attitude.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-scorecard">
+          <div class="section-header">
+            <span class="section-num">05</span>
+            <h2>Your Personal Scorecard</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom:16px;">Track this every day. Numbers don't lie. If your contacts and pitches are on standard but accounts are low — it's pitch quality. If contacts are low — it's effort and urgency.</p>
+          <div class="scorecard">
+            <div class="sc-header"><span>Metric</span><span>Daily Min</span><span>Weekly</span><span>Pace</span><span>Status</span></div>
+            <div class="sc-row"><span class="name">Contacts</span><span>50</span><span>350</span><span>on pace</span><span class="s-warn c-ylw">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Full Pitches</span><span>25</span><span>175</span><span>on pace</span><span class="s-warn c-ylw">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Last Door</span><span>9:01 PM</span><span>every day</span><span>non-neg</span><span class="s-warn c-ylw">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Accounts</span><span>0.7</span><span>5</span><span>on pace</span><span class="s-warn c-ylw">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Pitch → Close %</span><span>2–3%</span><span>—</span><span>target</span><span class="s-warn c-ylw">Calc Weekly</span></div>
+          </div>
+          <div class="progress-track">
+            <div style="font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--accent); margin-top: 8px;">Phase Milestones · Apr 13 → Sep 27</div>
+            <div class="progress-item"><div class="progress-header"><strong>Ignition — Apr 26</strong><span>~6 accounts</span></div><div class="bar-bg"><div class="bar-fill bar-b" style="width: 6%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Build — May 24</strong><span>~23 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-b" style="width: 23%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Grind — Jul 19</strong><span>~57 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-y" style="width: 57%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Close Out — Sep 27</strong><span>100+ accounts</span></div><div class="bar-bg"><div class="bar-fill bar-y" style="width: 100%"></div></div></div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-mindset">
+          <div class="section-header">
+            <span class="section-num">06</span>
+            <h2>The Mindset Lock</h2>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Rookie Thinking</div><div class="id-quote">"I hope I can get to 100 this summer."</div></div>
+            <div class="id-new"><div class="id-label c-ylw">✓ 100-Account Identity</div><div class="id-quote">"I am a 100-account rep. I just haven't knocked all the doors yet."</div></div>
+          </div>
+          <div class="id-compare" style="margin-top: 12px;">
+            <div class="id-old"><div class="id-label c-bld">❌ Victim Frame</div><div class="id-quote">"My area is tough. People aren't home. The weather is brutal."</div></div>
+            <div class="id-new"><div class="id-label c-ylw">✓ Ownership Frame</div><div class="id-quote">"My results are 100% my responsibility. Every variable has a workaround."</div></div>
+          </div>
+          <div class="id-compare" style="margin-top: 12px;">
+            <div class="id-old"><div class="id-label c-bld">❌ Short-Term Thinking</div><div class="id-quote">"I had a bad day. Maybe this isn't for me."</div></div>
+            <div class="id-new"><div class="id-label c-ylw">✓ Long-Game Thinking</div><div class="id-quote">"One bad day is noise. 140 consistent days is the signal. Stay the course."</div></div>
+          </div>
+          <div class="callout b-ylw" style="margin-top: 20px;">
+            <div class="callout-label c-ylw">The Reset Rule</div>
+            After every bad day, bad door, bad hour — say this: <strong>"Next door. Fresh start."</strong> Elite reps have the shortest emotional memory. They reset in seconds, not days.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-killers">
+          <div class="section-header">
+            <span class="section-num">07</span>
+            <h2>The 5 Rookie Killers</h2>
+          </div>
+          <div class="callout b-bld">
+            <div class="callout-label c-bld">Hard Truth</div>
+            Most rookies don't fail because they can't sell. They fail because they make the same <strong>5 avoidable mistakes</strong> — usually without realizing it.
+          </div>
+          <div class="violation-list" style="margin-top: 20px;">
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">1. Slow Starts</div>
+              <div class="violation-body">Lingering after correlation. Dragging through lunch. Not hitting doors until 3 PM. You lose 2 billable hours before you even start. Over 14 weeks that's 168 hours — roughly 1,680 contacts and 840 pitches you never threw.</div>
+              <div class="violation-rule c-bld">KILLER: Lost hours = lost contacts = lost accounts</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">2. Contact & Pitch Dips</div>
+              <div class="violation-body">Hitting 30 contacts on a rough day. Telling yourself 15 pitches is fine because you were "tired." It's not. You need 50 contacts and 25 pitches every day — not most days, every day. Dips compound into deficits you cannot recover late in the summer.</div>
+              <div class="violation-rule c-bld">KILLER: 50 contacts / 25 pitches — the floor, not the goal</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">3. Script Drift</div>
+              <div class="violation-body">By week 3 you're improvising. By week 5 you've rewritten the pitch in your head and it's worse. The script was built for a reason. Run it exactly until your leader tells you to evolve it. Freelancing before mastery kills close rates.</div>
+              <div class="violation-rule c-bld">KILLER: Improvised pitch = unpredictable results</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">4. Quitting at 8 PM</div>
+              <div class="violation-body">The standard is 9:01 PM. Not "around 9." Not "I knocked late." 9:01. Reps who go home at 8 leave 60 minutes of the least competitive knocking of the day on the table — every single night. Over the summer, that's dozens of accounts they'll never know they missed.</div>
+              <div class="violation-rule c-bld">KILLER: Early quitting is the most expensive habit in D2D</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">5. Emotional Swings</div>
+              <div class="violation-body">Great day → overconfident, loose on pitches. Bad day → defeated, contacts drop. Both are killers. Your output — 50 contacts, 25 pitches, 9:01 last door — must be identical regardless of how you feel. Life Responds To Effort. Not mood.</div>
+              <div class="violation-rule c-bld">KILLER: Emotion-driven reps miss their standards when it matters most</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-traps">
+          <div class="section-header">
+            <span class="section-num">08</span>
+            <h2>Traps to Avoid</h2>
+          </div>
+          <div class="trap-list">
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Counting Contacts Without Pitching</strong>
+                50 contacts means nothing if you only threw 10 pitches. A contact who didn't hear the full presentation is just a door you knocked. Pitch every qualified contact. No exceptions.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Comparing Your Week 2 to Someone's Week 10</strong>
+                You will see reps hitting 3–4 accounts a day while you're grinding for your first. They had a Week 2 too. Run your own race. Hit your standards. The scoreboard takes care of itself.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Making Excuses Instead of Adjustments</strong>
+                "The area was slow" is an excuse. "I need to change my opener for this area" is a solution. The standard is still 50 contacts and 25 pitches. The area doesn't change the standard.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Leaving Before 9:01</strong>
+                There is no version of "I knocked late" that doesn't end with an actual timestamp. If your last door wasn't at or after 9:01 PM, you didn't knock late — you just knocked later than you wanted to quit.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Quitting the Process During a Slump</strong>
+                The process doesn't fail. Execution of the process fails. When accounts dry up, check your contacts and pitches first. If those are on standard, it's pitch quality. If they're not — that's your answer.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Treating 100 as the Ceiling</strong>
+                100 is the floor for a strong rookie summer. At 50 contacts and 25 pitches every day, you have more than enough pipeline to exceed it. Never let 100 become a reason to ease off the standard.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb100-leader">
+          <div class="section-header">
+            <span class="section-num">09</span>
+            <h2>How to Use Your Leader (Not Abuse Them)</h2>
+          </div>
+          <div class="callout b-ylw">
+            <div class="callout-label c-ylw">The Contract</div>
+            Your leader shows up for you — <strong>you show up for yourself first.</strong> Leaders invest in reps who invest in themselves. Be the rep who makes leadership easy.
+          </div>
+          <div class="role-grid" style="margin-top: 20px;">
+            <div class="role-card b-ylw">
+              <div><div class="role-title">Bring to Leader</div></div>
+              <ul class="role-owns">
+                <li>Specific objections you can't overcome</li>
+                <li>Area strategy questions</li>
+                <li>Script evolution conversations</li>
+                <li>Mindset resets when you're in a slump</li>
+                <li>Accountability check-ins</li>
+              </ul>
+            </div>
+            <div class="role-card b-org">
+              <div><div class="role-title">Handle Yourself</div></div>
+              <ul class="role-owns">
+                <li>General motivation — that's internal</li>
+                <li>Basic logistics (where to park, what to wear)</li>
+                <li>Complaints about other reps</li>
+                <li style="color: var(--red);">❌ NOT expecting hand-holding daily</li>
+                <li style="color: var(--red);">❌ NOT skipping self-review after bad days</li>
+              </ul>
+            </div>
+            <div class="role-card b-blu">
+              <div><div class="role-title">Ask For</div></div>
+              <ul class="role-owns">
+                <li>Ride-alongs — request them, don't wait</li>
+                <li>Debrief after big wins AND losses</li>
+                <li>Honest feedback on your close rate</li>
+                <li>Area recommendations when stuck</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <div class="final b-ylw">
+          <div class="final-big c-ylw">KNOCK THE<br>DOORS.</div>
+          <p class="final-sub">50 contacts. 25 pitches. Last door at 9:01.<br>Every day. Every phase. No negotiation.</p>
+          <div class="lrte-block">
+            <div class="lrte-label c-ylw">L · R · T · E</div>
+            <p class="lrte-quote">Life Responds To Effort.</p>
+            <p class="lrte-body">Not to hope. Not to talent. Not to how you feel on a Tuesday in July when it's 102 degrees and you've been rejected 40 times. Effort — focused, consistent, intentional, and protected. Hit your contacts. Throw your pitches. Stay until 9:01. The math is already solved. Now go execute it.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="pb-150" class="pb-content">
+        <div class="masthead">
+          <div class="tier-badge"><span class="badge-dash"></span>Breakout Tier · Rep Playbook<span class="badge-dash"></span></div>
+          <div class="masthead-tag">The Road to 150</div>
+          <h1>100 WAS<br>THE PROOF.<br><span class="c-org">150</span><span class="c-ylw">+</span><br>IS THE PUSH.</h1>
+          <p class="masthead-sub">You've sold before. You know what a yes feels like, what the door looks like, what rejection costs you emotionally. Now you're going to take everything you built and run it harder, sharper, and longer. 150 is not a massive jump — it's a disciplined one.</p>
+        </div>
+
+        <div class="callout b-org">
+          <div class="callout-label c-org">What This Tier Is</div>
+          150 accounts is the breakout number. It's where you stop being a solid rep and start being someone other reps watch. <strong>It requires a real upgrade in three specific areas:</strong> more contacts per day, a sharper close rate, and the beginning of a referral habit. Everything else stays the same. This isn't a reinvention — it's a calibration.
+        </div>
+
+        <div class="toc b-org">
+          <div class="toc-label c-org">Jump to section</div>
+          <a href="#pb150-upgrade">The Upgrade</a>
+          <a href="#pb150-math">The Math</a>
+          <a href="#pb150-phases">4 Phases</a>
+          <a href="#pb150-daily">Daily Schedule</a>
+          <a href="#pb150-nonneg">Non-Negotiables</a>
+          <a href="#pb150-scorecard">Scorecard</a>
+          <a href="#pb150-identity">Identity</a>
+          <a href="#pb150-killers">150 Killers</a>
+          <a href="#pb150-traps">Traps</a>
+        </div>
+
+        <section class="section" id="pb150-upgrade">
+          <div class="section-header">
+            <span class="section-num">01</span>
+            <h2>The Upgrade From 100 to 150</h2>
+          </div>
+          <div class="callout b-org">
+            <div class="callout-label c-org">The Gap Is Smaller Than You Think</div>
+            100 to 150 is 50 additional accounts over 144 days. That's <strong>0.35 extra accounts per day.</strong> You don't need a new identity — you need a tighter process and slightly higher standards. Here's exactly what changes.
+          </div>
+          <div class="upgrade-table" style="margin-top: 20px;">
+            <div class="upgrade-header"><span class="c-org">Standard</span><span>At 100 Accounts</span><span>At 150 Accounts</span></div>
+            <div class="upgrade-row"><span class="metric">Daily Contacts</span><span class="from">50</span><span class="to c-org">55+</span></div>
+            <div class="upgrade-row"><span class="metric">Full Pitches / Day</span><span class="from">25</span><span class="to c-org">30+</span></div>
+            <div class="upgrade-row"><span class="metric">Close Rate Target</span><span class="from">2–3%</span><span class="to c-org">3%+ climbing</span></div>
+            <div class="upgrade-row"><span class="metric">Last Door</span><span class="from">9:01 PM</span><span class="to">9:01 PM</span></div>
+            <div class="upgrade-row"><span class="metric">Referrals</span><span class="from">Optional</span><span class="to c-org">Every account — start now</span></div>
+            <div class="upgrade-row"><span class="metric">Callbacks</span><span class="from">Informal</span><span class="to c-org">Written list, worked weekly</span></div>
+            <div class="upgrade-row"><span class="metric">Objection Drill</span><span class="from">Reactive</span><span class="to c-org">1 per morning — every day</span></div>
+            <div class="upgrade-row"><span class="metric">Area Stay</span><span class="from">3–4 days</span><span class="to c-org">4–5 days — mine deeper</span></div>
+          </div>
+
+          <div class="card-grid" style="margin-top: 20px;">
+            <div class="card b-org">
+              <div class="card-num">1</div>
+              <div class="card-title">5 More Contacts Is the Entry Fee</div>
+              <div class="card-body">Going from 50 to 55 daily contacts sounds small. Over 144 days that's 720 additional contacts. At 3% close rate, that's 21 bonus accounts from volume alone — before you even sharpen your pitch.</div>
+              <div class="card-fix c-org">→ 55 is your new floor, not your goal</div>
+            </div>
+            <div class="card b-ylw">
+              <div class="card-num">2</div>
+              <div class="card-title">Close Rate Is the Real Lever</div>
+              <div class="card-body">Bumping from 2.5% to 3.5% on 30 pitches/day is the difference between 0.75 and 1.05 accounts/day. That's 43 extra accounts over the season — from the same number of doors, just a sharper pitch.</div>
+              <div class="card-fix c-ylw">→ Drill one objection every morning</div>
+            </div>
+            <div class="card b-lim">
+              <div class="card-num">3</div>
+              <div class="card-title">Referrals Are the Multiplier</div>
+              <div class="card-body">Start asking for one referral from every account — right now, this season. At 150 accounts, even a 15% close rate on those warm leads gives you 22 bonus accounts you never had to cold-knock for. This habit compounds every year you do it.</div>
+              <div class="card-fix c-lim">→ Ask every customer. Every single time.</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-math">
+          <div class="section-header">
+            <span class="section-num">02</span>
+            <h2>The Math to 150</h2>
+          </div>
+          <div class="math-block b-org">
+            <div class="math-big c-org">1.04</div>
+            <div class="math-label">accounts per day · 144 knocking days (Apr 13 – Sep 27) · = 150 accounts.</div>
+          </div>
+          <div class="stat-banner">
+            <div class="stat-cell"><div class="stat-n c-org">55</div><div class="stat-l">Contacts / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-ylw">30</div><div class="stat-l">Full Pitches / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-lim">3%+</div><div class="stat-l">Close Rate Target</div></div>
+            <div class="stat-cell"><div class="stat-n c-org">9:01</div><div class="stat-l">Last Door PM</div></div>
+            <div class="stat-cell"><div class="stat-n c-blu">1+</div><div class="stat-l">Referral / Account</div></div>
+          </div>
+          <div class="callout b-lim" style="margin-top: 20px;">
+            <div class="callout-label c-lim">The Compounding Reality</div>
+            At 150, the close rate does more work than the volume. <strong>30 pitches at 3% = 0.9 accounts/day.</strong> 30 pitches at 4% = 1.2 accounts/day. That 1% difference is 43 accounts over the season without a single extra door knocked. The morning objection drill is not optional — it's how you find those 43 accounts.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-phases">
+          <div class="section-header">
+            <span class="section-num">03</span>
+            <h2>The 4 Phases — Apr 13 to Sep 27</h2>
+          </div>
+          <div class="callout b-org">
+            <div class="callout-label c-org">The Frame</div>
+            Same season. Higher standard from Day 1. <strong>150 isn't won in a sprint — it's built in four deliberate phases,</strong> each with a specific job to do.
+          </div>
+          <div class="phase-track" style="margin-top: 20px;">
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Ignition</div>
+                <div class="phase-dates">Apr 13 – Apr 26</div>
+                <div class="phase-target c-org">~7 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Set the New Standard From the First Door.</strong>
+                <p>2 weeks · ~12 knocking days. The 150-account season starts differently than the 100-account season did — because you do. From Day 1, the standard is 55 contacts, 30 pitches, and you ask for a referral from every account you close. Don't wait until you feel warmed up. Install the higher standard immediately. Target: 3–4 accounts per week, ~7 total.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-org">55 contacts from day 1</span>
+                  <span class="tag bg-ylw">Referral habit starts now</span>
+                  <span class="tag bg-lim">3–4 accts / week</span>
+                  <span class="tag bg-blu">Objection drill — morning</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Sharpen</div>
+                <div class="phase-dates">Apr 27 – May 24</div>
+                <div class="phase-target c-org">~27 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Volume Locked. Now Make the Pitch Earn More.</strong>
+                <p>4 weeks · ~24 knocking days. Your contact standard is consistent. Now the focus sharpens to close rate. Review one objection every morning. Track your pitch-to-close ratio weekly. If it's below 3%, you know exactly where to look — it's the pitch, not the area, not the product, not the weather. Build your callback list and work it. Target: ~5 accounts per week, ~20 new accounts this phase, cumulative ~27.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-org">Close rate climbing</span>
+                  <span class="tag bg-ylw">5+ accts / week</span>
+                  <span class="tag bg-lim">Callback list building</span>
+                  <span class="tag bg-blu">Pitch review daily</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Grind</div>
+                <div class="phase-dates">May 25 – Jul 19</div>
+                <div class="phase-target c-org">~82 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>This Is the Phase That Separates 100 From 150.</strong>
+                <p>8 weeks · ~48 knocking days. Peak heat. Maximum fatigue. This is exactly where the 150-account rep earns it. Reps who hold 55 contacts and 30 pitches through weeks 6–10 finish at 150. Reps who drift to "close enough" finish at 110. Your referral pipeline is starting to produce warm leads. Work every callback. Target: ~7 accounts per week, 55 new accounts this phase, cumulative ~82.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-bld">Hold the standard — zero drift</span>
+                  <span class="tag bg-org">7+ accts / week</span>
+                  <span class="tag bg-ylw">Referrals converting</span>
+                  <span class="tag bg-lim">9:01 every night</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Finish</div>
+                <div class="phase-dates">Jul 20 – Sep 27</div>
+                <div class="phase-target c-org">150+ Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>You're at 82. You Need 68 More. Stay Locked.</strong>
+                <p>10 weeks · ~60 knocking days. At ~82 accounts entering this phase, you need 68 more over 60 days — that's just over 1 per day. Completely achievable at your standard. The trap: believing the hard part is over. It's not. The hard part is staying fully on standard when you're tired, when summer is winding down, and when 110 accounts feels like enough. It isn't. Finish at 150+. Target: 68+ new accounts, close at 150–165.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-org">1+ acct / day</span>
+                  <span class="tag bg-ylw">No coasting — ever</span>
+                  <span class="tag bg-lim">Harvest referral backlog</span>
+                  <span class="tag bg-blu">150 is the floor</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="callout b-org" style="margin-top: 20px;">
+            <div class="callout-label c-org">Season at a Glance · Apr 13 → Sep 27</div>
+            <strong>24 weeks · ~144 knocking days.</strong> Hit phase targets and 150 is secured before mid-September — leaving two weeks to push toward 160+.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-daily">
+          <div class="section-header">
+            <span class="section-num">04</span>
+            <h2>Your Ideal Daily Schedule</h2>
+          </div>
+          <div class="callout b-org">
+            <div class="callout-label c-org">The 150 Difference</div>
+            The schedule is nearly identical to 100. What changes is the <strong>standard inside each block.</strong> More contacts. A sharper pitch. Referral from every account. Callbacks getting worked. Same hours — higher output.
+          </div>
+          <div class="schedule" style="margin-top: 20px;">
+            <div class="schedule-row">
+              <div class="sched-time c-org">8:00–10:30</div>
+              <div class="sched-content">
+                <strong>Wake + Morning Protocol <span class="tag bg-org">Foundation</span></strong>
+                <span>Script x5 out loud. Review your callback list — who are you visiting today? Run one objection drill: what stopped you yesterday, and what's the sharper answer? Eat. Arrive locked and ready.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-org">11:00–11:30</div>
+              <div class="sched-content">
+                <strong>Rookie Training <span class="tag bg-org">Absorb</span></strong>
+                <span>One technique. One objection handle. One refinement. At 150-account pace, compounding small improvements across 4,000+ pitches is how your close rate climbs from 3% to 4%.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-org">11:30–12:00</div>
+              <div class="sched-content">
+                <strong>Correlation Meeting <span class="tag bg-org">Commit</span></strong>
+                <span>State your numbers out loud: 55 contacts, 30 pitches, 1 referral per account. Saying it creates accountability. Lock in area for the day. Leave with zero ambiguity.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-ylw">12:00–1:15</div>
+              <div class="sched-content">
+                <strong>Lunch + Callback Check <span class="tag bg-ylw">Refuel</span></strong>
+                <span>Eat well — your energy at 8 PM depends on it. Use the last 15 minutes to review your callback list and confirm any return visits for today. Prime the warm leads before you arrive.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-ylw">1:15–2:00</div>
+              <div class="sched-content">
+                <strong>Pre-Knock Mindset <span class="tag bg-ylw">Switch</span></strong>
+                <span>Map the area. Mark callbacks to visit. Ask yourself: "If I was already a 150-account rep, how would I show up at the next door?" Then go be that rep — from the very first knock.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-lim">2:00–9:01</div>
+              <div class="sched-content">
+                <strong>DOORS — All Day, All Standard ⚡ <span class="tag bg-lim">Produce</span></strong>
+                <span>55 contacts. 30 pitches. 1 referral per account. Every near-miss logged. Last door at 9:01 PM. No exceptions. This is where 150 is built — one door at a time, every day, for 24 weeks.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-blu">9:30–10:00</div>
+              <div class="sched-content">
+                <strong>End-of-Day Review <span class="tag bg-blu">Compound</span></strong>
+                <span>Contacts. Pitches. Accounts. Referrals asked. Callbacks logged. One objection to sharpen. This 30 minutes is the difference between a close rate that climbs and one that stagnates at Week 6.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-nonneg">
+          <div class="section-header">
+            <span class="section-num">05</span>
+            <h2>Daily Non-Negotiables</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom: 20px;">Seven standards. Every single day. Not most days. Not when you feel like it. Every day — because 150 is a consistency achievement before it's a skill achievement.</p>
+          <div class="non-neg-grid">
+            <div class="nn-item b-org">
+              <strong>55+ Contacts</strong>
+              <p>Your new floor — 5 more per day than 100-account standard. 55 contacts × 144 days = 7,920 contacts. At 3% close on pitches that come from that contact volume, 150 is the math.</p>
+            </div>
+            <div class="nn-item b-ylw">
+              <strong>30+ Full Pitches</strong>
+              <p>Full pitch. Every qualified contact. No half-measures. 30 pitches at 3.5% close is 1.05 accounts per day. That's 151 accounts over the season. The pitch floor is 30. Every day.</p>
+            </div>
+            <div class="nn-item b-lim">
+              <strong>1 Referral Per Account</strong>
+              <p>Ask every customer before you leave. Not when you remember — every time, structured into your close. "Before I go — who else on your block do you think would want this protection?" One ask. Every account.</p>
+            </div>
+            <div class="nn-item b-blu">
+              <strong>Callback List — Written & Worked</strong>
+              <p>Every near-miss gets written down. Name, address, what they said, when to return. Review the list every morning. Visit 2–3 callbacks per day. This list alone is worth 15–20 accounts over the season.</p>
+            </div>
+            <div class="nn-item b-org">
+              <strong>Morning Objection Drill</strong>
+              <p>One objection per morning. What stopped you yesterday? What's the sharper, cleaner, more confident answer? Say it out loud three times. This daily habit is how your close rate climbs from 3% to 4% by Week 8.</p>
+            </div>
+            <div class="nn-item b-ylw">
+              <strong>Last Door 9:01 PM</strong>
+              <p>Non-negotiable. Same as always. The reps who knock at 9:01 when everyone else went home at 8 are the reps who break through 150. That last hour is premium time — own it every single night.</p>
+            </div>
+            <div class="nn-item b-lim">
+              <strong>Same Area 4–5 Days</strong>
+              <p>At 150-account pace, area mastery is a production tool. You know the block. You have callbacks to visit. You have neighbors who saw you close their neighbor last week. Don't leave early — mine it deep.</p>
+            </div>
+            <div class="nn-item b-blu">
+              <strong>End-of-Day Review — 30 Min</strong>
+              <p>Contacts. Pitches. Accounts. Referrals. Callbacks added. One thing to improve. Non-optional. Skipping this is skipping the compound interest on your effort. Every day this runs, your pitch gets measurably better.</p>
+            </div>
+          </div>
+          <div class="callout b-lim" style="margin-top: 20px;">
+            <div class="callout-label c-lim">Weekly Self-Check</div>
+            Every Friday: <strong>Did I hit all 8 standards every day this week?</strong> If contacts or pitches dipped — that's where to look first. If contacts and pitches were on and accounts were low — it's your close rate. The numbers tell you exactly what to fix.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-scorecard">
+          <div class="section-header">
+            <span class="section-num">06</span>
+            <h2>Your Daily Scorecard</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom:16px;">At 150, you track six metrics — not four. Referrals and callbacks are real production inputs now, not bonuses.</p>
+          <div class="scorecard">
+            <div class="sc-header"><span>Metric</span><span>Daily Floor</span><span>Weekly</span><span>Season</span><span>Status</span></div>
+            <div class="sc-row"><span class="name">Contacts</span><span>55</span><span>385</span><span>~7,920</span><span class="s-warn c-org">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Full Pitches</span><span>30</span><span>210</span><span>~4,320</span><span class="s-warn c-org">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Close Rate</span><span>3%+</span><span>—</span><span>climbing</span><span class="s-warn c-org">Calc Weekly</span></div>
+            <div class="sc-row"><span class="name">Referrals Asked</span><span>Every acct</span><span>All of them</span><span>150+</span><span class="s-warn c-org">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Callbacks Logged</span><span>All near-misses</span><span>running list</span><span>—</span><span class="s-warn c-org">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Accounts</span><span>1.04+</span><span>~7</span><span>150+</span><span class="s-warn c-org">Track Daily</span></div>
+          </div>
+          <div class="progress-track">
+            <div style="font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--accent); margin-top: 8px;">Phase Milestones · Apr 13 → Sep 27</div>
+            <div class="progress-item"><div class="progress-header"><strong>Ignition — Apr 26</strong><span>~7 accounts</span></div><div class="bar-bg"><div class="bar-fill bar-b" style="width: 5%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Sharpen — May 24</strong><span>~27 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-l" style="width: 18%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Grind — Jul 19</strong><span>~82 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-y" style="width: 55%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Finish — Sep 27</strong><span>150+ accounts</span></div><div class="bar-bg"><div class="bar-fill bar-o" style="width: 100%"></div></div></div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-identity">
+          <div class="section-header">
+            <span class="section-num">07</span>
+            <h2>The Identity Shift</h2>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ 100-Account Frame</div><div class="id-quote">"I had a solid season. I'll try to add 50 more this year."</div></div>
+            <div class="id-new"><div class="id-label c-org">✓ 150-Account Identity</div><div class="id-quote">"I am a 150-account rep. The extra 50 come from a sharper pitch, a referral habit, and holding the standard on the hard days."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Volume Thinking</div><div class="id-quote">"I just need to knock more doors to get to 150."</div></div>
+            <div class="id-new"><div class="id-label c-org">✓ Precision Thinking</div><div class="id-quote">"Five extra contacts and 1% more close rate gets me to 150 without changing anything else. Start there."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Comfort Trap</div><div class="id-quote">"I hit 120. That's way better than last year. Good enough."</div></div>
+            <div class="id-new"><div class="id-label c-org">✓ Ownership Frame</div><div class="id-quote">"120 means I have 24 more days at current pace. I'm not done until September 27."</div></div>
+          </div>
+          <div class="callout b-org" style="margin-top: 20px;">
+            <div class="callout-label c-org">The Reset at 150</div>
+            Bad pitch. Bad door. Bad hour. This is the reset: <strong>"What objection just happened? What's the better answer? Next door."</strong> That's it. Emotion out. Lesson in. Move immediately.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-killers">
+          <div class="section-header">
+            <span class="section-num">08</span>
+            <h2>The 150 Killers</h2>
+          </div>
+          <div class="callout b-bld">
+            <div class="callout-label c-bld">Hard Truth</div>
+            Most reps who shoot for 150 land at 115–130. Not from lack of effort — from <strong>keeping 100-account habits and expecting 150-account results.</strong> These are the five specific places it breaks down.
+          </div>
+          <div class="violation-list" style="margin-top: 20px;">
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">1. Skipping the Referral Ask</div>
+              <div class="violation-body">You close the account, feel good about it, and leave without asking for a referral. At 150 accounts, one referral per account with a 15% close rate is 22 bonus accounts you never cold-knocked for. Skip the ask 150 times and that's 22 accounts you gave away. The ask takes 10 seconds. There's no version of 150 where this is optional.</div>
+              <div class="violation-rule c-bld">KILLER: 150 skipped referral asks = 22 free accounts abandoned</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">2. Not Working the Callback List</div>
+              <div class="violation-body">You log the near-misses but never go back. By Week 6 the list has 40 names on it and you haven't visited a single one. That list is warm money sitting untouched. At 150-account pace, callbacks are a second production channel — not a nice-to-have. Visit 2–3 per day. Close 10% of them. That's 15+ bonus accounts over the season.</div>
+              <div class="violation-rule c-bld">KILLER: An unworked callback list costs 15–20 accounts minimum</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">3. Letting Close Rate Plateau</div>
+              <div class="violation-body">Your close rate hits 3% in Week 5 and stays there because you stopped drilling objections every morning. The 3% that gets you to 130 accounts. The 3.5–4% that gets you to 150 is built in the 10 minutes before you leave the house — one objection, sharper answer, out loud. Skip that and your close rate flat-lines for the rest of the summer.</div>
+              <div class="violation-rule c-bld">KILLER: Stalled close rate costs 20–30 accounts in the back half of the season</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">4. Contact Drift on Tired Days</div>
+              <div class="violation-body">Days where you hit 40 contacts instead of 55. Feels like a small miss. Do it 20 times over the summer and you've lost 300 contacts — at 3% pitch-to-close on 50% pitch rate, that's 4–5 accounts gone from contact drift alone. The floor is 55. Every day. Especially the days you don't feel like it.</div>
+              <div class="violation-rule c-bld">KILLER: Contact drift below 55 quietly bleeds accounts all season</div>
+            </div>
+            <div class="violation" style="border-left-color: var(--red);">
+              <div class="violation-title">5. Feeling Done at 120</div>
+              <div class="violation-body">120 accounts is legitimately impressive. Reps will call you a beast. Your instinct says you've earned a coast. You haven't. At 120 accounts with 4 weeks left, you're on pace for 140 if you maintain standard — and 155+ if you push. The season isn't over until September 27. The rep who holds standard through that moment is the one who hits 150+.</div>
+              <div class="violation-rule c-bld">KILLER: Coasting at 120 is the most common way to finish at 135 instead of 155</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb150-traps">
+          <div class="section-header">
+            <span class="section-num">09</span>
+            <h2>Traps to Avoid</h2>
+          </div>
+          <div class="trap-list">
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Trying to Out-Volume Your Way to 150</strong>
+                Adding contacts without sharpening your pitch just means more tired knocking at the same close rate. Fix the pitch first. Then add volume. Volume without conversion is just exhaustion at scale.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Treating Last Year as a Comfortable Ceiling</strong>
+                "100 was hard last year" makes 150 feel impossible. It's not. You're a sharper rep now. Your pitch is better. Your area knowledge is deeper. The ceiling is the standard you set on Day 1 — not last season's result.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Leaving Areas Before Mining Them</strong>
+                At 150-account pace, you have callbacks to visit and referrals to follow up in every area. Don't leave after 3 days chasing a fresh start elsewhere. Stay 4–5 days. Work the block until it's genuinely exhausted.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Skipping the Morning Protocol When the Season Is Going Well</strong>
+                Good weeks make the morning protocol feel optional. It isn't. A good week built on a skipped protocol is a good week with a slow leak. The close rate will drift without the daily objection drill. Keep the habit sharp when you don't need it — so it's there when you do.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Treating 150 as the Ceiling Instead of the Floor</strong>
+                Hit 150 and you've proven the system works. Now it becomes the baseline for next year's conversation. The reps who close at 165 are the ones who never thought of 150 as "done" — they thought of it as proof they could push further.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <div class="final b-org">
+          <div class="final-big c-org">100 WAS<br>THE START.<br><span class="c-ylw">150</span><br>IS THE PROOF.</div>
+          <p class="final-sub">55 contacts. 30 pitches. 1 referral per account.<br>Callbacks worked. Last door at 9:01.<br>Every day. April 13 to September 27.<br>The gap between 100 and 150 is 50 accounts.<br>That's five extra contacts and a sharper pitch — every single day.</p>
+          <div class="lrte-block">
+            <div class="lrte-label c-org">L · R · T · E</div>
+            <p class="lrte-quote">Life Responds To Effort.</p>
+            <p class="lrte-body">At 150, effort gets more specific. It responds to the referral ask you make even when you're tired. It responds to the callback you visit even when cold-knocking feels easier. It responds to the morning objection drill you run even when the pitch already feels good. That's the effort that produces 150 — not just more hours, but smarter hours, run at a higher standard, every day until the season ends.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="pb-200" class="pb-content">
+        <div class="masthead">
+          <div class="tier-badge"><span class="tier-dot"></span>Tier II · LRTE Rep Playbook</div>
+          <div class="masthead-tag">The Road to 200+</div>
+          <h1>NOT <span class="c-prp">200</span><br>ACCOUNTS<span class="c-pnk">.</span><br>200 PROOF.</h1>
+          <p class="masthead-sub">You already know you can sell. 100 proved that. This document is about something harder — doing it again, at double the volume, with zero drop in standard. That's a different game entirely.</p>
+        </div>
+
+        <div class="toc b-prp">
+          <div class="toc-label c-prp">Jump to section</div>
+          <a href="#pb200-diff">The Difference</a>
+          <a href="#pb200-math">The Math</a>
+          <a href="#pb200-phases">4 Phases</a>
+          <a href="#pb200-daily">Daily Schedule</a>
+          <a href="#pb200-nonneg">Non-Negotiables</a>
+          <a href="#pb200-scorecard">Scorecard</a>
+          <a href="#pb200-identity">Identity</a>
+          <a href="#pb200-killers">200 Killers</a>
+          <a href="#pb200-traps">Traps</a>
+        </div>
+
+        <section class="section" id="pb200-diff">
+          <div class="section-header">
+            <span class="section-num">01</span>
+            <h2>100 vs 200: What Actually Changes</h2>
+          </div>
+          <div class="callout b-prp">
+            <div class="callout-label c-prp">The Real Gap</div>
+            100 accounts is a volume game. You can brute-force it with hours and script reps. <strong>200 accounts is a precision game.</strong> Same hours — sharper pitch, cleaner process, zero wasted effort.
+          </div>
+          <div class="card-grid" style="margin-top: 20px;">
+            <div class="card b-prp">
+              <div class="card-num">1</div>
+              <div class="card-title">Close Rate Is Everything</div>
+              <div class="card-body">At 100, a 2% close rate on 50 contacts gets you there. At 200, you need 3–4%. You can't contact your way to 200 — you have to <em>earn</em> your way there with a sharper pitch.</div>
+              <div class="card-fix c-prp">→ Target: 3.5%+ close rate on full pitches</div>
+            </div>
+            <div class="card b-pnk">
+              <div class="card-num">2</div>
+              <div class="card-title">Referrals Are Non-Optional</div>
+              <div class="card-body">Every account should yield at least one warm referral. At 200-account pace, referrals aren't a bonus — they're a structural piece of the machine. A rep who doesn't ask for referrals caps at 130.</div>
+              <div class="card-fix c-pnk">→ Ask every single customer. Every time.</div>
+            </div>
+            <div class="card b-blu">
+              <div class="card-num">3</div>
+              <div class="card-title">Area Mastery at Elite Level</div>
+              <div class="card-body">You know your blocks. You know which houses have dogs. You know who's on the fence. You time your callbacks. At 200, you're not just working an area — you're mining it.</div>
+              <div class="card-fix c-blu">→ Stay 4–5 days per area. Work it deep.</div>
+            </div>
+            <div class="card b-prp">
+              <div class="card-num">4</div>
+              <div class="card-title">Time Discipline Goes to Zero Tolerance</div>
+              <div class="card-body">At 100 you could absorb a slow day. At 200, a 30-contact day costs you a week's worth of momentum. Every hour on the doors is sacred. No exceptions.</div>
+              <div class="card-fix c-prp">→ Every gap in your day costs an account</div>
+            </div>
+            <div class="card b-pnk">
+              <div class="card-num">5</div>
+              <div class="card-title">Mental Consistency Is a Skill</div>
+              <div class="card-body">200-account reps don't have better days — they have a higher floor on their bad days. When you feel terrible and still hit 60 contacts, that's the skill that separates 200 from 140.</div>
+              <div class="card-fix c-pnk">→ Your bad day = their average day</div>
+            </div>
+            <div class="card b-blu">
+              <div class="card-num">6</div>
+              <div class="card-title">The Standard Becomes Identity</div>
+              <div class="card-body">At 100, you followed the standard. At 200, you <em>are</em> the standard. You don't check the non-negotiables. You just live them — because anything less feels wrong to you physically.</div>
+              <div class="card-fix c-blu">→ The number follows the identity</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-math">
+          <div class="section-header">
+            <span class="section-num">02</span>
+            <h2>The Math to 200+</h2>
+          </div>
+          <div class="math-block b-prp">
+            <div class="math-big c-prp">1.4</div>
+            <div class="math-label">accounts per day · 144 knocking days (Apr 13 – Sep 27) · = 201 accounts.</div>
+          </div>
+          <div class="stat-banner">
+            <div class="stat-cell"><div class="stat-n c-prp">60</div><div class="stat-l">Contacts / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-pnk">35</div><div class="stat-l">Full Pitches / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-blu">3.5%</div><div class="stat-l">Close Rate Target</div></div>
+            <div class="stat-cell"><div class="stat-n c-gld">9:01</div><div class="stat-l">Last Door PM</div></div>
+            <div class="stat-cell"><div class="stat-n c-prp">1+</div><div class="stat-l">Referral / Account</div></div>
+          </div>
+          <div class="callout b-blu" style="margin-top: 20px;">
+            <div class="callout-label c-blu">The Lever You Pull First</div>
+            Before you add volume, sharpen the pitch. Going from 2% to 3.5% close rate on the same 35 pitches is the difference between 70 and 122 accounts from pitch alone — <strong>without a single extra door.</strong> Volume without conversion is just exhaustion.
+          </div>
+          <div class="card-grid" style="margin-top: 20px;">
+            <div class="card b-pnk">
+              <div class="card-title">Referral Math</div>
+              <div class="card-body">200 accounts × 1 referral each = 200 warm leads. If you close 20% of those, that's 40 bonus accounts you never had to cold-knock for. Referrals aren't a nice-to-have at 200 — they're load-bearing.</div>
+              <div class="card-fix c-pnk">→ Ask. Every customer. Every time.</div>
+            </div>
+            <div class="card b-blu">
+              <div class="card-title">Callback System</div>
+              <div class="card-body">Elite reps work a callback list daily. If you're not at home, here's when I'll be back. That list alone can produce 15–20 extra accounts over a season that cold contacts never would have.</div>
+              <div class="card-fix c-blu">→ Track callbacks. Honor them. Close them.</div>
+            </div>
+            <div class="card b-prp">
+              <div class="card-title">Compound Skill Effect</div>
+              <div class="card-body">Every pitch you throw sharpens the next one. At 35 pitches/day you're getting a master class in objection handling every single day. By Week 8 your close rate should be noticeably climbing.</div>
+              <div class="card-fix c-prp">→ Review one objection every morning</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-phases">
+          <div class="section-header">
+            <span class="section-num">03</span>
+            <h2>The 4 Phases — Apr 13 to Sep 27</h2>
+          </div>
+          <div class="callout b-prp">
+            <div class="callout-label c-prp">The Frame</div>
+            Same season. Same dates. Higher standard at every single phase. <strong>200 is won in the daily details — not in the final push.</strong>
+          </div>
+          <div class="phase-track" style="margin-top: 20px;">
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Calibrate</div>
+                <div class="phase-dates">Apr 13 – Apr 26</div>
+                <div class="phase-target c-prp">~12 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Set the Standard Higher From Day One.</strong>
+                <p>2 weeks · ~12 days. You're not re-learning to sell — you're installing a higher operating system. From the first door, the standard is 60 contacts, 35 pitches. You also start building your referral habit immediately — ask every single customer, even when you don't feel ready. Target: 5–6 accounts per week minimum.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-prp">60 contacts from day 1</span>
+                  <span class="tag bg-pnk">Referral habit installed</span>
+                  <span class="tag bg-blu">5–6 accts / week</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Sharpen</div>
+                <div class="phase-dates">Apr 27 – May 24</div>
+                <div class="phase-target c-prp">~45 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Volume Locked. Now Sharpen the Blade.</strong>
+                <p>4 weeks · ~24 days. Your contact and pitch numbers are consistent. Now the focus shifts to close rate — reviewing objections daily, refining your tone, going deeper on pain points. You should hit your first 2-account day in this phase. Callback list is growing. Referrals are producing warm leads. Target: ~8 accounts per week, 33 new accounts this phase, cumulative ~45.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-prp">Close rate climbing</span>
+                  <span class="tag bg-pnk">8+ accts / week</span>
+                  <span class="tag bg-blu">Callbacks producing</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Dominate</div>
+                <div class="phase-dates">May 25 – Jul 19</div>
+                <div class="phase-target c-prp">~120 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>This Is Your Peak. Burn Everything You Have.</strong>
+                <p>8 weeks · ~48 days. Full summer heat. You are at your sharpest. Volume is locked. Pitch is dialed. Referrals are compounding. This phase alone should produce ~75 accounts — nearly your entire previous season's total. You should have 2–3 account days regularly by Week 10. Target: ~10 accounts per week, 75 new accounts, cumulative ~120.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-bld">Zero tolerance for off days</span>
+                  <span class="tag bg-prp">10+ accts / week</span>
+                  <span class="tag bg-pnk">2–3 acct days common</span>
+                  <span class="tag bg-blu">9:01 every night</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Close Out</div>
+                <div class="phase-dates">Jul 20 – Sep 27</div>
+                <div class="phase-target c-prp">200+ Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Finish at Full Speed. 120 Is Not Enough.</strong>
+                <p>10 weeks · ~60 days. You enter this phase at 120 accounts. You need 80 more. That's 8 per week — achievable at your standard without breaking a sweat. The danger: coasting. At 150 accounts people start calling you elite. Ignore it. Stay on 60 contacts, 35 pitches, 9:01, referrals — every single day — until September 27. Target: 80+ new accounts, close at 200–220+.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-prp">8+ accts / week</span>
+                  <span class="tag bg-pnk">Referrals compounding</span>
+                  <span class="tag bg-blu">Ignore the noise</span>
+                  <span class="tag bg-bld">200 is the floor</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="callout b-gld" style="margin-top: 20px;">
+            <div class="callout-label c-gld">Season at a Glance · Apr 13 → Sep 27</div>
+            <strong>24 weeks · ~144 knocking days.</strong> Hit phase targets and 200 is locked by mid-September — with two weeks left to push toward 220.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-daily">
+          <div class="section-header">
+            <span class="section-num">04</span>
+            <h2>Your Ideal Daily Schedule</h2>
+          </div>
+          <div class="callout b-prp">
+            <div class="callout-label c-prp">The 200 Difference</div>
+            The schedule looks similar to 100. The <strong>standard inside every block is higher.</strong> More contacts. Sharper pitches. Referral follow-up built into the day. Callback list reviewed every morning.
+          </div>
+          <div class="schedule" style="margin-top: 20px;">
+            <div class="schedule-row">
+              <div class="sched-time c-prp">8:00–10:30</div>
+              <div class="sched-content">
+                <strong>Wake + Personal Prep <span class="tag bg-blu">Foundation</span></strong>
+                <span>Script x5 out loud. Review your callback list — who do you visit today? Review yesterday's objection. Eat. Arrive ready, not warming up.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-prp">11:00–11:30</div>
+              <div class="sched-content">
+                <strong>Training <span class="tag bg-prp">Operate</span></strong>
+                <span>If you're not getting anything from training, you're not listening hard enough. Every session has one thing you can refine. Find it.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-prp">11:30–12:00</div>
+              <div class="sched-content">
+                <strong>Correlation Meeting <span class="tag bg-prp">Operate</span></strong>
+                <span>Set your daily targets out loud: 60 contacts, 35 pitches, 1+ referral per account. Saying it creates commitment. Silence lets you off the hook.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-pnk">12:00–1:15</div>
+              <div class="sched-content">
+                <strong>Lunch — Fast + Focused <span class="tag bg-blu">Refuel</span></strong>
+                <span>Eat. Call back any leads from yesterday if time allows. Don't socialize the hour away. You have a callback list waiting.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-pnk">1:15–2:00</div>
+              <div class="sched-content">
+                <strong>Pre-Knock Mindset <span class="tag bg-pnk">Switch</span></strong>
+                <span>Map your area. Pull your callback list for that block. Identify 2 houses to revisit. Ask yourself: what would I do differently on the first rejection today? Then go do it.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-blu">2:00–9:01</div>
+              <div class="sched-content">
+                <strong>DOORS — Pure Closer ⚡ <span class="tag bg-pnk">Killer</span></strong>
+                <span>60 contacts. 35 pitches. Referral from every account. Callback note on every near-miss. Last door at 9:01 PM. This is not a job — this is the craft.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-prp">9:30–10:00</div>
+              <div class="sched-content">
+                <strong>End-of-Day Review <span class="tag bg-blu">Compound</span></strong>
+                <span>Contacts. Pitches. Accounts. Referrals generated. Callbacks logged. One objection you'll handle better tomorrow. If you skip this, your close rate stagnates.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-nonneg">
+          <div class="section-header">
+            <span class="section-num">05</span>
+            <h2>Daily Non-Negotiables</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom: 20px;">Every single one. Every single day. If you miss one, you don't justify it — you fix it tomorrow and don't let it happen twice in a row.</p>
+          <div class="non-neg-grid">
+            <div class="nn-item b-prp">
+              <strong>60+ Contacts</strong>
+              <p>10 more than the 100-account standard. Not optional. More contacts = more at-bats = higher raw account output even at the same close rate.</p>
+            </div>
+            <div class="nn-item b-pnk">
+              <strong>35+ Full Pitches</strong>
+              <p>Full pitch. Every qualified contact. No "I'll do it later." 35 pitches at 3.5% close = 1.2 accounts. Daily. Every day. That's your 200.</p>
+            </div>
+            <div class="nn-item b-blu">
+              <strong>1+ Referral / Account</strong>
+              <p>Non-negotiable at this tier. Before you leave every customer, you ask. "Who else do you know on your street who might want to protect their home?" Every single time.</p>
+            </div>
+            <div class="nn-item b-gld">
+              <strong>Callback List Updated</strong>
+              <p>Every near-miss, every "not now," every "come back Thursday" — logged that night. Worked the next day. This list is worth 20+ accounts over the summer if you use it.</p>
+            </div>
+            <div class="nn-item b-prp">
+              <strong>Last Door 9:01 PM</strong>
+              <p>Same as always. Non-negotiable. The 200-account rep doesn't have different rules — they have the same rules with higher execution.</p>
+            </div>
+            <div class="nn-item b-pnk">
+              <strong>Script Review + Objection Drill</strong>
+              <p>One objection per morning. How did you handle it yesterday? What's the sharper answer? Your close rate is built in the morning, not at the door.</p>
+            </div>
+            <div class="nn-item b-blu">
+              <strong>Same Area 4–5 Days</strong>
+              <p>Deep area mastery. You know the block. You're calling back specific houses. You're warmer on every return visit. Don't leave an area until you've mined it.</p>
+            </div>
+            <div class="nn-item b-gld">
+              <strong>End-of-Day Log</strong>
+              <p>Contacts. Pitches. Accounts. Referrals. Callbacks. One improvement. This habit is what keeps your close rate climbing instead of plateauing at Week 6.</p>
+            </div>
+          </div>
+          <div class="callout b-blu" style="margin-top: 20px;">
+            <div class="callout-label c-blu">Weekly Self-Audit</div>
+            Every Friday: <strong>Did I hit all 8 non-negotiables every day?</strong> If yes — your 200 is on track. If you missed referrals or callbacks — that's where your accounts are disappearing.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-scorecard">
+          <div class="section-header">
+            <span class="section-num">06</span>
+            <h2>Your Daily Scorecard</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom:16px;">At this tier, you track more — because more is happening. Referrals and callbacks are not optional line items. They're core metrics.</p>
+          <div class="scorecard">
+            <div class="sc-header"><span>Metric</span><span>Daily Standard</span><span>Weekly</span><span>Season</span><span>Status</span></div>
+            <div class="sc-row"><span class="name">Contacts</span><span>60+</span><span>420</span><span>~8,640</span><span class="s-warn c-prp">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Full Pitches</span><span>35+</span><span>245</span><span>~5,040</span><span class="s-warn c-prp">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Referrals Asked</span><span>Every acct</span><span>All of them</span><span>200+</span><span class="s-warn c-prp">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Callbacks Logged</span><span>All near-misses</span><span>running list</span><span>—</span><span class="s-warn c-prp">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Accounts</span><span>1.4+</span><span>10</span><span>200+</span><span class="s-warn c-prp">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Close Rate</span><span>3.5%+</span><span>—</span><span>climbing</span><span class="s-warn c-prp">Calc Weekly</span></div>
+          </div>
+          <div class="progress-track">
+            <div style="font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--accent); margin-top: 8px;">Phase Milestones · Apr 13 → Sep 27</div>
+            <div class="progress-item"><div class="progress-header"><strong>Calibrate — Apr 26</strong><span>~12 accounts</span></div><div class="bar-bg"><div class="bar-fill bar-b" style="width: 6%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Sharpen — May 24</strong><span>~45 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-p" style="background: var(--purple);" style="width: 22%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Dominate — Jul 19</strong><span>~120 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-k" style="background: var(--pink);" style="width: 60%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Close Out — Sep 27</strong><span>200+ accounts</span></div><div class="bar-bg"><div class="bar-fill bar-g" style="width: 100%"></div></div></div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-identity">
+          <div class="section-header">
+            <span class="section-num">07</span>
+            <h2>The Identity Lock</h2>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ 100-Account Identity</div><div class="id-quote">"I had a great season last year. I'll try to push to 200."</div></div>
+            <div class="id-new"><div class="id-label c-prp">✓ 200-Account Identity</div><div class="id-quote">"I am a 200-account rep. Last year was proof I can sell. This year is proof of who I am."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Volume Thinking</div><div class="id-quote">"I need to knock more doors to hit 200."</div></div>
+            <div class="id-new"><div class="id-label c-prp">✓ Precision Thinking</div><div class="id-quote">"I need to close more of the doors I'm already knocking. Every pitch is a skill rep."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Referral Thinking</div><div class="id-quote">"I'll ask for referrals when I remember."</div></div>
+            <div class="id-new"><div class="id-label c-prp">✓ System Thinking</div><div class="id-quote">"A sale without a referral request is an incomplete sale. I never leave without asking."</div></div>
+          </div>
+          <div class="callout b-prp" style="margin-top: 20px;">
+            <div class="callout-label c-prp">The Reset Rule</div>
+            At 200, the reset is faster and harder. <strong>"Next door. Fresh start. What did I just learn?"</strong> Emotion is processed in seconds. The pitch improves immediately. That's the difference.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-killers">
+          <div class="section-header">
+            <span class="section-num">08</span>
+            <h2>The 200 Killers</h2>
+          </div>
+          <div class="callout b-bld">
+            <div class="callout-label c-bld">Hard Truth</div>
+            Most 100-account reps who shoot for 200 land at 140–160. Not because they didn't work hard — <strong>because they kept the 100-account habits and expected 200-account results.</strong>
+          </div>
+          <div class="killer-list" style="margin-top: 20px;">
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">1. Skipping Referral Asks</div>
+              <div class="killer-body">You closed the sale, felt good about it, and left without asking. That's 1 warm lead you'll never get back. Do that 200 times and you've left 30–40 bonus accounts on the table. At this tier, referrals are structural — not optional.</div>
+              <div class="killer-rule c-bld">KILLER: 200 accounts × skipped referral = 30+ missed accounts minimum</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">2. Ignoring the Callback List</div>
+              <div class="killer-body">Every "not right now" is worth money if you follow up. A callback list that's not being worked daily is just a list of accounts you gave away. Elite reps at this tier treat callbacks like scheduled appointments — they show up.</div>
+              <div class="killer-rule c-bld">KILLER: An unworked callback list costs 15–20 accounts per season</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">3. Coasting on Volume Instead of Closing</div>
+              <div class="killer-body">Adding 10 extra contacts but not working on close rate is chasing the wrong lever. At 2% close rate on 35 pitches you get 0.7 accounts/day. At 3.5% on the same 35 pitches you get 1.2. The pitches didn't change — you got sharper.</div>
+              <div class="killer-rule c-bld">KILLER: Same volume + same close rate = same result. Not 200.</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">4. Treating a 2-Account Day as Normal</div>
+              <div class="killer-body">At 200, a 2-account day is a minimum viable day — not a win. The danger of a great single day is it makes you feel like you're ahead, so you slack the next three. Consistency at a higher floor beats spikes.</div>
+              <div class="killer-rule c-bld">KILLER: Spiking then coasting averages out to 100, not 200</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">5. Letting the 100 Identity Win</div>
+              <div class="killer-body">Your brain knows what 100 felt like. It felt complete. At 150 accounts your subconscious starts whispering "that's enough." The identity work is the only defense. You have to be a 200-account rep in your head before you are one on paper.</div>
+              <div class="killer-rule c-bld">KILLER: Identity ceiling caps production before effort does</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb200-traps">
+          <div class="section-header">
+            <span class="section-num">09</span>
+            <h2>Traps to Avoid</h2>
+          </div>
+          <div class="trap-list">
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Using Last Year as a Measuring Stick</strong>
+                "I did 100 last year, 200 is double — that's crazy." No. 200 is 1.4 accounts per day on a 144-day season. That's one extra account every third day compared to 100-pace. It's incremental, not impossible.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Improving Volume Before Improving Conversion</strong>
+                Adding more contacts before fixing close rate is like pouring more water into a leaky bucket. Fix the leak first. Drill the objections. Sharpen the close. Then add contacts.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Saving Your Best Energy for the Easy Hours</strong>
+                The 5–7 PM window is the most comfortable knock time. But 7–9 PM with the same energy? That's the 200-account window. Manage your physical output so you have gas in the tank late.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Leaving Areas Before Mining Them</strong>
+                At 100, you moved areas when things got slow. At 200, slow means there are still doors you haven't knocked. You don't leave until you've worked callbacks, revisited near-misses, and hit every house on the block at least twice.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Getting Comfortable at 150</strong>
+                150 feels incredible when 100 was your ceiling. But 150 is not 200. Don't let a strong mid-season number be the reason you stop pushing. Intensity at 150 is what produces 200.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <div class="final b-prp">
+          <div class="final-big c-prp">YOU ALREADY<br>PROVED YOU<br>CAN SELL.</div>
+          <p class="final-sub">Now prove you can do it relentlessly.<br>60 contacts. 35 pitches. Referral every account. 9:01 every night.<br>That's not two seasons — that's one season with a higher standard.</p>
+          <div class="lrte-block">
+            <div class="lrte-label c-prp">L · R · T · E</div>
+            <p class="lrte-quote">Life Responds To Effort.</p>
+            <p class="lrte-body">But at 200, effort isn't enough on its own. Life responds to <em>focused</em> effort. Effort that sharpens. Effort that asks for referrals. Effort that works the callback list at 9 AM. Effort that reviews the objection every morning. That's what 200 demands — and that's exactly what it rewards.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="pb-300" class="pb-content">
+        <div class="masthead">
+          <div class="elite-badge"><span class="elite-bar"></span>Tier III · Elite Rep Playbook<span class="elite-bar"></span></div>
+          <div class="masthead-tag">The Road to 300+</div>
+          <h1>THIS IS<br>NOT A<br><span class="c-gld">300</span><span class="c-fir">+</span><br>GOAL.</h1>
+          <p class="masthead-sub">Goals are for people who need permission to stop. 300+ is a standard — built daily, defended daily, never negotiated. This document is not motivation. It's architecture.</p>
+          <div class="masthead-warning b-bld" style="padding:15px; margin-top:20px; color:var(--red); font-size:13px;">⚠ &nbsp; If you're looking for inspiration, stop here. This playbook is operational. It assumes you already know what effort feels like. Now it teaches you what elite feels like.</div>
+        </div>
+
+        <div class="toc b-gld">
+          <div class="toc-label c-gld">Jump to section</div>
+          <a href="#pb300-what">What 300 Actually Is</a>
+          <a href="#pb300-math">The Math</a>
+          <a href="#pb300-phases">4 Phases</a>
+          <a href="#pb300-daily">Daily Schedule</a>
+          <a href="#pb300-nonneg">Non-Negotiables</a>
+          <a href="#pb300-scorecard">Scorecard</a>
+          <a href="#pb300-creed">The Elite Creed</a>
+          <a href="#pb300-identity">Identity</a>
+          <a href="#pb300-killers">300 Killers</a>
+          <a href="#pb300-traps">Traps</a>
+        </div>
+
+        <section class="section" id="pb300-what">
+          <div class="section-header">
+            <span class="section-num">01</span>
+            <h2>What 300+ Actually Is</h2>
+          </div>
+          <div class="callout b-gld">
+            <div class="callout-label c-gld">The Honest Truth</div>
+            300 accounts in a season means you sold to an average of <strong>2.1 people every single day for 144 days straight.</strong> No weeks off. No mental vacations. No coasting. That's what 300 is — and now you know if you want it.
+          </div>
+          <div class="card-grid" style="margin-top: 20px;">
+            <div class="card b-gld">
+              <div class="card-num">1</div>
+              <div class="card-title">300 Is a System, Not a Hustle</div>
+              <div class="card-body">You cannot outwork your way to 300. You have to out-<em>system</em> everyone else. Referrals must be structural. Callbacks must be daily. Close rate must be elite. Volume without infrastructure collapses at 180.</div>
+              <div class="card-fix c-gld">→ Build the machine. Let it produce.</div>
+            </div>
+            <div class="card b-fir">
+              <div class="card-num">2</div>
+              <div class="card-title">Your Close Rate Has to Be Elite</div>
+              <div class="card-body">At 300, you're closing 5%+ of full pitches. That means objection handling is a craft you practice every morning. Your pitch is not a script anymore — it's a conversation you've had 3,000 times and can navigate blindfolded.</div>
+              <div class="card-fix c-fir">→ Target: 5%+ on every full pitch</div>
+            </div>
+            <div class="card b-bld">
+              <div class="card-num">3</div>
+              <div class="card-title">Referrals Are 30–40% of Your Season</div>
+              <div class="card-body">At 300 accounts, if every customer gives you one referral and you close 25% of those, that's 75 bonus accounts you never cold-knocked. That's not a bonus — that's a third of your season coming from warm leads.</div>
+              <div class="card-fix c-bld">→ Referrals aren't a habit. They're income.</div>
+            </div>
+            <div class="card b-lim">
+              <div class="card-num">4</div>
+              <div class="card-title">You Manage Your Energy Like an Athlete</div>
+              <div class="card-body">Eating, sleeping, recovery. 300-account reps treat their body like a performance asset. You cannot be mentally sharp at door 70 if you're running on fast food and 5 hours of sleep. Physical discipline enables mental discipline.</div>
+              <div class="card-fix c-lim">→ Elite output requires elite inputs</div>
+            </div>
+            <div class="card b-gld">
+              <div class="card-num">5</div>
+              <div class="card-title">The Callback System Is Airtight</div>
+              <div class="card-body">Every near-miss. Every "come back Thursday." Every "my husband needs to see this." Logged. Scheduled. Honored. A 300-account rep's callback list is worked like appointments — not suggestions.</div>
+              <div class="card-fix c-gld">→ Callbacks = 40–50 accounts per season</div>
+            </div>
+            <div class="card b-fir">
+              <div class="card-num">6</div>
+              <div class="card-title">You Lead the Culture Without a Title</div>
+              <div class="card-body">300-account reps change the standard of the room just by showing up. They don't talk about it — they are it. When you're producing at this level, the people around you start asking what you're doing differently.</div>
+              <div class="card-fix c-fir">→ Your effort becomes contagious</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-math">
+          <div class="section-header">
+            <span class="section-num">02</span>
+            <h2>The Math to 300+</h2>
+          </div>
+          <div class="math-block b-gld">
+            <div class="math-big c-gld">2.1</div>
+            <div class="math-label">accounts per day · 144 knocking days (Apr 13 – Sep 27) · = 302 accounts.</div>
+          </div>
+          <div class="stat-banner">
+            <div class="stat-cell"><div class="stat-n c-gld">70</div><div class="stat-l">Contacts / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-fir">40</div><div class="stat-l">Full Pitches / Day</div></div>
+            <div class="stat-cell"><div class="stat-n c-bld">5%+</div><div class="stat-l">Close Rate</div></div>
+            <div class="stat-cell"><div class="stat-n c-gld">2+</div><div class="stat-l">Referrals / Account</div></div>
+            <div class="stat-cell"><div class="stat-n c-fir">9:01</div><div class="stat-l">Last Door PM</div></div>
+            <div class="stat-cell"><div class="stat-n c-bld">Daily</div><div class="stat-l">Callback Work</div></div>
+          </div>
+          <div class="callout b-gld" style="margin-top: 20px;">
+            <div class="callout-label c-gld">The Triple Engine</div>
+            300 runs on three engines simultaneously: <strong>(1) Cold contacts → pitches → accounts.</strong> <strong>(2) Referrals → warm pitches → accounts.</strong> <strong>(3) Callbacks → return visits → accounts.</strong> All three must be running every day. Any one engine off and you land at 200, not 300.
+          </div>
+          <div class="card-grid" style="margin-top: 20px;">
+            <div class="card b-gld">
+              <div class="card-title">Cold Math</div>
+              <div class="card-body">70 contacts → 40 pitches → 5% close = 2.0 accounts/day from cold. That alone is 288 accounts over the season. Everything else is upside.</div>
+              <div class="card-fix c-gld">→ The cold engine is your floor</div>
+            </div>
+            <div class="card b-fir">
+              <div class="card-title">Referral Math</div>
+              <div class="card-body">300 accounts × 2 referrals × 25% close = 150 warm leads producing 37 bonus accounts. At this tier, referrals alone are a second month of production.</div>
+              <div class="card-fix c-fir">→ 2 referrals per account. Non-negotiable.</div>
+            </div>
+            <div class="card b-bld">
+              <div class="card-title">Callback Math</div>
+              <div class="card-body">A disciplined callback list at 300-account pace accumulates 600+ near-misses. Close 8% of those on follow-up = ~48 bonus accounts. That's not extra — that's structural production.</div>
+              <div class="card-fix c-bld">→ Work the list every single morning</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-phases">
+          <div class="section-header">
+            <span class="section-num">03</span>
+            <h2>The 4 Phases — Apr 13 to Sep 27</h2>
+          </div>
+          <div class="callout b-gld">
+            <div class="callout-label c-gld">The Architecture</div>
+            At 300, phases aren't about pace — they're about <strong>system installation.</strong> Each phase adds a layer. By Phase 3, all three engines are running. By Phase 4, you're just harvesting what you built.
+          </div>
+          <div class="phase-track" style="margin-top: 20px;">
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Install</div>
+                <div class="phase-dates">Apr 13 – Apr 26</div>
+                <div class="phase-target c-gld">~18 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Install All Three Engines Immediately.</strong>
+                <p>2 weeks · ~12 days. From Day 1, the standard is 70 contacts, 40 pitches, 2 referrals per account, callback list started. No ramp period. No grace period. You are not learning — you are installing a system that needs to run for 24 weeks without breaking down. Target: 7–9 accounts per week. Every cold sale generates referrals. Every near-miss gets logged.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-gld">All 3 engines from day 1</span>
+                  <span class="tag bg-fir">7–9 accts / week</span>
+                  <span class="tag bg-bld">Callback list started immediately</span>
+                  <span class="tag bg-lim">2 referrals per account</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Compound</div>
+                <div class="phase-dates">Apr 27 – May 24</div>
+                <div class="phase-target c-gld">~70 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Systems Start Compounding. Referrals Feeding the Pipeline.</strong>
+                <p>4 weeks · ~24 days. Your callback list is now producing daily. Referrals from early accounts are converting. Your close rate is climbing as your pitch sharpens. This is when 300-account reps pull away from the field — because their referral and callback engines are already delivering accounts that most reps haven't even considered building. Target: ~13 accounts per week, 52 new accounts this phase, cumulative ~70.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-gld">Referrals converting</span>
+                  <span class="tag bg-fir">13+ accts / week</span>
+                  <span class="tag bg-bld">Callbacks producing daily</span>
+                  <span class="tag bg-lim">Close rate: 5%+</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Dominate</div>
+                <div class="phase-dates">May 25 – Jul 19</div>
+                <div class="phase-target c-gld">~185 Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>All Three Engines at Full Power. This Is Your Season.</strong>
+                <p>8 weeks · ~48 days. Peak performance window. Cold contacts firing. Referral pipeline full. Callback list working daily. 3-account days are not rare events — they're expected on any day where the pitch is sharp and the area is dialed. Your close rate should be at its peak. Target: ~14–15 accounts per week, 115 new accounts this phase, cumulative ~185.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-bld">Zero tolerance for off-standard days</span>
+                  <span class="tag bg-gld">14–15 accts / week</span>
+                  <span class="tag bg-fir">3-acct days normalized</span>
+                  <span class="tag bg-lim">9:01 every night — no exceptions</span>
+                </div>
+              </div>
+            </div>
+            <div class="phase-row">
+              <div class="phase-label">
+                <div class="phase-name">Harvest</div>
+                <div class="phase-dates">Jul 20 – Sep 27</div>
+                <div class="phase-target c-gld">300+ Accts</div>
+              </div>
+              <div class="phase-content">
+                <strong>Harvest Everything You Built. Finish Like You Started.</strong>
+                <p>10 weeks · ~60 days. You enter at 185 accounts. You need 115 more. That's less than 12 per week — easier than your peak phase — if your systems are intact. The danger: fatigue-driven system collapse. Reps stop working the callback list. Stop asking for 2 referrals. Stop logging near-misses. Don't let the systems erode. Target: 115+ new accounts, finish at 300–330+.</p>
+                <div class="phase-tags">
+                  <span class="tag bg-gld">Systems must hold — no erosion</span>
+                  <span class="tag bg-fir">12+ accts / week</span>
+                  <span class="tag bg-lim">Harvest the referral backlog</span>
+                  <span class="tag bg-bld">300 is the floor. Not the ceiling.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="callout b-gld" style="margin-top: 20px;">
+            <div class="callout-label c-gld">Season at a Glance · Apr 13 → Sep 27</div>
+            <strong>24 weeks · ~144 knocking days.</strong> At phase pace, 300 is locked in early September. Two to three weeks remain to push 320–330+.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-daily">
+          <div class="section-header">
+            <span class="section-num">04</span>
+            <h2>Your Ideal Daily Schedule</h2>
+          </div>
+          <div class="callout b-gld">
+            <div class="callout-label c-gld">300-Account Morning Protocol</div>
+            Your morning is not prep. It's <strong>production.</strong> The callback list review, the referral follow-up plan, the objection drill — these are as load-bearing as the doors themselves.
+          </div>
+          <div class="schedule" style="margin-top: 20px;">
+            <div class="schedule-row">
+              <div class="sched-time c-gld">8:00–10:30</div>
+              <div class="sched-content">
+                <strong>Wake + Elite Morning Protocol <span class="tag bg-gld">Foundation</span></strong>
+                <span>Script x5 out loud. Review callback list — who are you visiting today, at what time? Review referral pipeline — any warm leads to follow up? Review yesterday's hardest objection — what's the sharper answer? Eat. Prepare physically. Arrive locked.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-gld">11:00–11:30</div>
+              <div class="sched-content">
+                <strong>Training <span class="tag bg-gld">Install</span></strong>
+                <span>Listen for one close technique, one objection handle, one mindset frame you can use today. At 300 pace, every tiny refinement compounds across 5,760 pitches in a season.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-gld">11:30–12:00</div>
+              <div class="sched-content">
+                <strong>Correlation Meeting <span class="tag bg-gld">Commit</span></strong>
+                <span>State your targets: 70 contacts, 40 pitches, 2 referrals per account, 3 callbacks visited. Numbers you say out loud become numbers you're accountable to.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-fir">12:00–1:15</div>
+              <div class="sched-content">
+                <strong>Lunch + Callback Work <span class="tag bg-fir">Produce</span></strong>
+                <span>Eat fast. Use remaining time to call or text callbacks — confirm you're coming by today. Prime the warm leads before you arrive. You're not wasting lunch; you're working the referral and callback engines.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-fir">1:15–2:00</div>
+              <div class="sched-content">
+                <strong>Pre-Knock Precision <span class="tag bg-fir">Lock In</span></strong>
+                <span>Map the area. Mark the 3 callbacks you're visiting first. Identify the last area's unworked streets. Ask: "At 2.1 accounts per day, what does today specifically look like?" Build the route around the answer.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-bld">2:00–9:01</div>
+              <div class="sched-content">
+                <strong>DOORS — All Three Engines Running ⚡ <span class="tag bg-bld">Elite</span></strong>
+                <span>70 contacts. 40 pitches. 2 referrals per sale. Every near-miss logged. Callbacks visited on schedule. Last door at 9:01. This is the craft. This is where elite is built or abandoned.</span>
+              </div>
+            </div>
+            <div class="schedule-row">
+              <div class="sched-time c-lim">9:30–10:15</div>
+              <div class="sched-content">
+                <strong>Elite End-of-Day Review <span class="tag bg-lim">Compound</span></strong>
+                <span>Contacts. Pitches. Accounts. Referrals generated. Referrals scheduled. Callbacks completed. New callbacks added. One objection to sharpen. One thing you'll do differently tomorrow. This 45 minutes is why your close rate doesn't plateau.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-nonneg">
+          <div class="section-header">
+            <span class="section-num">05</span>
+            <h2>Daily Non-Negotiables</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom: 20px;">At 300, the non-negotiables are not a checklist. They are the system. Miss one consistently and the whole production machine degrades within two weeks.</p>
+          <div class="non-neg-grid">
+            <div class="nn-item b-gld">
+              <strong>70+ Contacts</strong>
+              <p>The highest contact floor in the tier system. Every additional contact at 5% close is 0.05 accounts. Over 144 days, 10 extra contacts per day = 72 bonus accounts versus 60-contact pace.</p>
+            </div>
+            <div class="nn-item b-fir">
+              <strong>40+ Full Pitches</strong>
+              <p>5% close on 40 pitches = 2 accounts/day from cold alone. This is your base engine. It must run at full power every day without exception.</p>
+            </div>
+            <div class="nn-item b-bld">
+              <strong>5%+ Close Rate</strong>
+              <p>This is not a given — it's earned daily through morning objection drills, end-of-day review, and conscious refinement of every pitch. Let it slip to 3% and you lose 80 accounts over the season.</p>
+            </div>
+            <div class="nn-item b-lim">
+              <strong>2 Referrals / Account</strong>
+              <p>Not one. Two. Ask first at close. Ask again before you leave. "Is there anyone else on this block — a neighbor, a family member — who you think would want this?" Two referrals per account is 600 warm leads over the season.</p>
+            </div>
+            <div class="nn-item b-gld">
+              <strong>Callback List Worked Daily</strong>
+              <p>Minimum 3 callbacks visited per day. Treat them like scheduled appointments. They said yes to coming back — they're warmer than cold contacts. Never skip the callback list.</p>
+            </div>
+            <div class="nn-item b-fir">
+              <strong>Last Door 9:01 PM</strong>
+              <p>Same as always. Non-negotiable. The extra hour from 8–9 PM when everyone else has quit is worth 15–20 accounts over the season at 300-account pace. That's not an estimate — that's math.</p>
+            </div>
+            <div class="nn-item b-bld">
+              <strong>Morning Protocol — All Three Elements</strong>
+              <p>Script x5. Callback list review. Objection drill. All three. Every morning. Skipping any one of these is a slow leak in your system that shows up as a lower close rate by Week 6.</p>
+            </div>
+            <div class="nn-item b-lim">
+              <strong>Elite End-of-Day Review</strong>
+              <p>45 minutes. Contacts, pitches, accounts, referrals, callbacks, one improvement. At 300 pace this is not optional — it's the feedback loop that keeps your close rate climbing all season.</p>
+            </div>
+          </div>
+          <div class="callout b-lim" style="margin-top: 20px;">
+            <div class="callout-label c-lim">The System Audit — Every Friday</div>
+            Are all three engines producing? Cold → pitch → close. Referrals → follow-up → close. Callbacks → visit → close. <strong>If any engine is off, you fix it Monday morning — not when it shows up in your numbers two weeks later.</strong>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-scorecard">
+          <div class="section-header">
+            <span class="section-num">06</span>
+            <h2>Your Daily Scorecard</h2>
+          </div>
+          <p style="font-size:13px; color: var(--muted); margin-bottom:16px;">300-account reps track more because more is at stake. Every metric is a system health indicator — not just a number.</p>
+          <div class="scorecard">
+            <div class="sc-header"><span>Metric</span><span>Daily Standard</span><span>Season Target</span><span>Status</span></div>
+            <div class="sc-row"><span class="name">Contacts</span><span>70+</span><span>~10,080</span><span class="s-warn c-gld">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Full Pitches</span><span>40+</span><span>~5,760</span><span class="s-warn c-gld">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Close Rate</span><span>5%+</span><span>climbing weekly</span><span class="s-warn c-gld">Calc Weekly</span></div>
+            <div class="sc-row"><span class="name">Referrals Asked</span><span>2 per account</span><span>600+</span><span class="s-warn c-gld">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Callbacks Visited</span><span>3+ / day</span><span>432+</span><span class="s-warn c-gld">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Accounts (Cold)</span><span>2.0+</span><span>~288</span><span class="s-warn c-gld">Track Daily</span></div>
+            <div class="sc-row"><span class="name">Accounts (Referral + CB)</span><span>0.1+</span><span>~37+ bonus</span><span class="s-warn c-gld">Track Weekly</span></div>
+            <div class="sc-row"><span class="name c-gld">Total Season Pace</span><span class="c-gld">2.1+/day</span><span class="c-gld">300+</span><span class="s-warn c-fir">🔥 Build Daily</span></div>
+          </div>
+          <div class="progress-track">
+            <div style="font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--accent); margin-top: 8px;">Phase Milestones · Apr 13 → Sep 27</div>
+            <div class="progress-item"><div class="progress-header"><strong>Install — Apr 26</strong><span>~18 accounts</span></div><div class="bar-bg"><div class="bar-fill bar-l" style="width: 6%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Compound — May 24</strong><span>~70 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-g" style="width: 23%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Dominate — Jul 19</strong><span>~185 accounts cumulative</span></div><div class="bar-bg"><div class="bar-fill bar-o" style="width: 62%"></div></div></div>
+            <div class="progress-item"><div class="progress-header"><strong>Harvest — Sep 27</strong><span>300+ accounts</span></div><div class="bar-bg"><div class="bar-fill bar-g" style="width: 100%"></div></div></div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-creed">
+          <div class="section-header">
+            <span class="section-num">07</span>
+            <h2>The Elite Creed</h2>
+          </div>
+          <div class="creed b-gld">
+            <div class="creed-label">What 300-Account Reps Know</div>
+            <div class="creed-line">I don't have <span class="c-gld">good days.</span></div>
+            <div class="creed-sub" style="margin-bottom: 20px;">I have a standard. The standard doesn't change with my mood.</div>
+            <div class="creed-line">I don't need <span class="c-fir">motivation.</span></div>
+            <div class="creed-sub" style="margin-bottom: 20px;">I need a callback list, a referral pipeline, and 40 pitches. Motivation is for people who haven't built the system yet.</div>
+            <div class="creed-line">I don't count <span class="c-bld">doors.</span></div>
+            <div class="creed-sub" style="margin-bottom: 20px;">I count pitches, referrals, and callbacks. Doors are just how you get there.</div>
+            <div class="creed-line">I am not <span class="c-gld">trying</span> to hit 300.</div>
+            <div class="creed-sub">I am a 300-account rep. The accounts are a consequence of who I am every day.</div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-identity">
+          <div class="section-header">
+            <span class="section-num">08</span>
+            <h2>The Identity Lock</h2>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ 200-Account Frame</div><div class="id-quote">"I had 200 last year. I'll try to add 100 more this summer."</div></div>
+            <div class="id-new"><div class="id-label c-gld">✓ 300-Account Identity</div><div class="id-quote">"I am a 300-account rep operating a three-engine production system. Every day I build it."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Hustle Frame</div><div class="id-quote">"I'll just work harder and knock more doors."</div></div>
+            <div class="id-new"><div class="id-label c-gld">✓ System Frame</div><div class="id-quote">"I'll sharpen my pitch, work my callback list, and extract 2 referrals from every account. Effort without system caps at 200."</div></div>
+          </div>
+          <div class="id-compare">
+            <div class="id-old"><div class="id-label c-bld">❌ Survival Frame</div><div class="id-quote">"I just need to get through the grind phase."</div></div>
+            <div class="id-new"><div class="id-label c-gld">✓ Ownership Frame</div><div class="id-quote">"The grind phase is where I pull away. Everyone else is surviving it. I'm thriving in it."</div></div>
+          </div>
+          <div class="callout b-gld" style="margin-top: 20px;">
+            <div class="callout-label c-gld">The 300-Account Reset</div>
+            After a bad pitch, a bad door, a bad hour: <strong>"Next door. What just happened? What's the sharper answer? Let's go."</strong> Emotion processed in three seconds. System back online. That's it.
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-killers">
+          <div class="section-header">
+            <span class="section-num">09</span>
+            <h2>The 300 Killers</h2>
+          </div>
+          <div class="callout b-bld">
+            <div class="callout-label c-bld">The Brutal Truth</div>
+            Most reps who try for 300 land at 220–250. Not because of effort. Because <strong>they let their systems erode under fatigue while their ego told them they were still doing fine.</strong>
+          </div>
+          <div class="killer-list" style="margin-top: 20px;">
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">1. Referral System Erosion</div>
+              <div class="killer-body">By Week 8, you're tired and the referral ask starts feeling optional. You skip it when you're in a hurry. You ask once instead of twice. By Season end, you've left 40–60 accounts on the table from referrals you never collected. The referral system must be non-negotiable when you're exhausted — because that's when it matters most.</div>
+              <div class="killer-rule c-bld">KILLER: Referral erosion costs 40–60 accounts in a 300-account season</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">2. Callback List Abandonment</div>
+              <div class="killer-body">The list grows. Working it feels like extra work on top of already long days. So you stop visiting them. By July your callback list is a graveyard of warm leads you never converted. At 300 pace, the callback list is not supplemental — it's an engine that runs parallel to cold knocking, every single day.</div>
+              <div class="killer-rule c-bld">KILLER: An abandoned callback list costs 40–50 accounts minimum</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">3. Close Rate Plateau</div>
+              <div class="killer-body">Your close rate peaks at 4.5% in Week 10 and stays there because you stopped drilling objections in the morning. You got comfortable. That 0.5% gap — the difference between 4.5% and 5%+ — on 40 pitches per day over the rest of the season costs you 35+ accounts. Close rate is a skill that degrades without practice.</div>
+              <div class="killer-rule c-bld">KILLER: 0.5% close rate gap = 35 accounts lost over the back half of the season</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">4. Physical Degradation</div>
+              <div class="killer-body">Poor sleep, poor nutrition, skipping recovery — by Week 12 your mental sharpness drops, your pitch gets sloppy, your close rate slides. 300-account reps treat their body like the performance tool it is. You cannot throw 40 sharp pitches a day on 5 hours of sleep and bad food. Physical discipline is not optional at this tier.</div>
+              <div class="killer-rule c-bld">KILLER: Physical degradation drops your close rate and daily output simultaneously</div>
+            </div>
+            <div class="killer" style="border-left-color: var(--red);">
+              <div class="killer-title">5. Settling at 250</div>
+              <div class="killer-body">250 feels legendary when 200 was your ceiling. At 250 you're the best rep most people have seen. The praise is real. The temptation to coast is real. And 300 requires 50 more accounts — which means staying fully locked in for 5 more weeks after you already feel done. This is the final test. It's a character test, not a skill test.</div>
+              <div class="killer-rule c-bld">KILLER: The 250 comfort zone kills more 300-account seasons than any skill gap</div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="section" id="pb300-traps">
+          <div class="section-header">
+            <span class="section-num">10</span>
+            <h2>Traps to Avoid</h2>
+          </div>
+          <div class="trap-list">
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Believing Volume Alone Gets You There</strong>
+                70 contacts at 2% close = 140 accounts. You need all three engines. Volume without a 5% close rate, referral system, and callback discipline doesn't produce 300. It produces a very tired 200-account rep.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Skipping the Morning Protocol When You Feel Good</strong>
+                Motivation-based reps do the morning protocol when they feel uninspired. Elite reps do it every day — good or bad — because it's the system, not the feeling, that produces 300.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Treating a 3-Account Day as a Win to Recover From</strong>
+                At 300 pace, a 3-account day is a below-par day in Phase 3. Celebrate it for 30 seconds. Then review why it didn't go higher. Use it as data, not a victory lap.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Letting Your Standards Drift Under Fatigue</strong>
+                By Week 14, tired reps start accepting 55 contacts instead of 70. 30 pitches instead of 40. 1 referral instead of 2. Each drift feels small. Together they cost 30–40 accounts in the final stretch. Guard the standard like it's the only thing keeping you at 300 — because it is.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Comparing Yourself to Anyone Below 300</strong>
+                At this tier, comparison to 200-account reps is a distraction. They're playing a different game. Your only benchmark is your own daily standard — and whether every single non-negotiable was hit.
+              </div>
+            </div>
+            <div class="trap">
+              <div class="trap-x c-bld">✗</div>
+              <div class="trap-text">
+                <strong>Thinking September Is Winding Down Time</strong>
+                September 27 is the last day. September 26 is a full production day. September 1 is a full production day. There is no winding down. The season ends when it ends. You produce until it does.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="divider">
+
+        <div class="final b-gld">
+          <div class="final-big c-gld">THIS IS<br>WHO YOU<br><span class="c-fir">ARE.</span></div>
+          <p class="final-sub">70 contacts. 40 pitches. 5% close.<br>2 referrals per account. Callbacks worked daily. Last door at 9:01.<br>Every day. April 13 to September 27.<br>That's 300. That's the architecture of elite.</p>
+          <div class="lrte-block">
+            <div class="lrte-label c-gld">L · R · T · E</div>
+            <p class="lrte-quote">Life Responds To Effort.</p>
+            <p class="lrte-body">But at 300, this principle runs deeper than anywhere else. Life doesn't just respond to effort — it responds to <em>systematic</em> effort. Effort that asks for two referrals, not one. Effort that works the callback list at 9 AM when it would be easier not to. Effort that drills one objection every morning even when the pitch already feels good. Effort that doesn't negotiate with fatigue, praise, or comfort. That's the effort that produces 300. Life is watching. Now show it what you're made of.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="lrte-footer">L · R · T · E</div>
+
+  <script>
+    // Dynamic Tier Settings
+    const goals = {
+      '60':  { contacts: 30, pitches: 15, color: '#4ade80' },
+      '100': { contacts: 50, pitches: 25, color: '#e8ff47' },
+      '150': { contacts: 55, pitches: 30, color: '#fb923c' },
+      '200': { contacts: 60, pitches: 35, color: '#c084fc' },
+      '300': { contacts: 70, pitches: 40, color: '#fbbf24' }
+    };
+
+    let repName = ""; let currentTier = ""; let isEditMode = false; let sortableInstance = null;
+    let trackers = [ { id: 'contacts', name: 'Contacts', count: 0, isStatic: true }, { id: 'pitches', name: 'Pitches', count: 0, isStatic: true } ];
+    let historyVault = JSON.parse(localStorage.getItem('lrte_vault')) || [];
+
+    window.onload = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      repName = urlParams.get('name'); currentTier = urlParams.get('tier');
+      if (repName && currentTier && goals[currentTier]) {
+        document.getElementById('setupView').style.display = 'none';
+        document.getElementById('appView').style.display = 'block';
+        loadApp();
+      } else {
+        document.getElementById('setupView').style.display = 'block';
+        document.getElementById('appView').style.display = 'none';
+      }
+    };
+
+    function generateLink() {
+      const nameInput = document.getElementById('setupName').value.trim();
+      const tierInput = document.getElementById('setupTier').value;
+      if (!nameInput || !tierInput) return alert("Please enter your name and select a tier.");
+      localStorage.removeItem('lrte_vault');
+      window.location.href = `${window.location.pathname}?name=${encodeURIComponent(nameInput)}&tier=${encodeURIComponent(tierInput)}`;
+    }
+
+    function loadApp() {
+      document.documentElement.style.setProperty('--accent', goals[currentTier].color);
+      document.getElementById('repBadge').innerText = `${repName} | ${currentTier} ACCTS`;
+      document.getElementById('tierLabel').innerText = `${currentTier} ACCTS`;
+      document.querySelectorAll('.pb-content').forEach(el => el.style.display = 'none');
+      if(document.getElementById('pb-' + currentTier)) document.getElementById('pb-' + currentTier).style.display = 'block';
+      initSortable(); renderAll();
+    }
+
+    function switchView(view) {
+      document.getElementById('trackerView').style.display = view === 'tracker' ? 'block' : 'none';
+      document.getElementById('playbookPage').style.display = view === 'playbook' ? 'block' : 'none';
+      document.getElementById('memoryPage').style.display = view === 'memory' ? 'block' : 'none';
+      document.getElementById('tab-tracker').classList.toggle('active', view === 'tracker');
+      document.getElementById('tab-playbook').classList.toggle('active', view === 'playbook');
+      document.getElementById('tab-memory').classList.toggle('active', view === 'memory');
+      if (view === 'memory') renderVault();
+    }
+
+    function addCustomCounter() {
+      if (trackers.length >= 15) return alert("Max 15 trackers.");
+      let name = prompt("Enter tracker name (e.g. Referrals):");
+      if (!name || name.trim() === '') return;
+      let target = prompt(`Enter daily goal for ${name}:`);
+      if (!target || isNaN(target) || parseInt(target) <= 0) return alert("Valid number required.");
+      trackers.push({ id: 'tab_' + Date.now(), name: name.trim().substring(0, 20), count: 0, target: parseInt(target), isStatic: false });
+      renderAll();
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      const editBtn = document.getElementById('editBtn');
+      if (isEditMode) { editBtn.innerText = 'Done'; editBtn.classList.add('active-edit'); sortableInstance.option('disabled', false); } 
+      else { editBtn.innerText = 'Edit Layout'; editBtn.classList.remove('active-edit'); sortableInstance.option('disabled', true); }
+      renderGrid();
+    }
+
+    function deleteCounter(id, event) { event.stopPropagation(); trackers = trackers.filter(t => t.id !== id); renderAll(); }
+    function tapCounter(id) { if (isEditMode) return; let t = trackers.find(t => t.id === id); if (t) { t.count++; renderAll(); if (navigator.vibrate) navigator.vibrate(50); } }
+    function removeCount(id, event) { event.stopPropagation(); if (isEditMode) return; let t = trackers.find(t => t.id === id); if (t && t.count > 0) { t.count--; renderAll(); if (navigator.vibrate) navigator.vibrate(20); } }
+
+    function renderAll() { renderProgressBars(); renderGrid(); }
+
+    function renderProgressBars() {
+      const container = document.getElementById('progressBarsContainer'); container.innerHTML = '';
+      trackers.forEach(t => {
+        let target = t.isStatic ? goals[currentTier][t.id] : t.target;
+        let pct = Math.min((t.count / target) * 100, 100);
+        let isComplete = pct >= 100;
+        container.innerHTML += `
+          <div class="stat-row">
+            <div class="stat-labels"><span>${t.name}</span><span style="color: ${isComplete ? 'var(--green)' : 'var(--accent)'}">${t.count} / ${target}</span></div>
+            <div class="progress-bg"><div class="progress-fill ${isComplete ? 'complete' : ''}" style="width: ${pct}%"></div></div>
+          </div>`;
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('countersGrid'); grid.innerHTML = ''; 
+      trackers.forEach(t => {
+        const btn = document.createElement('div');
+        btn.className = `tap-btn ${isEditMode ? 'edit-mode' : ''}`; btn.dataset.id = t.id; btn.onclick = () => tapCounter(t.id);
+        btn.innerHTML += `<div class="minus-badge" onclick="removeCount('${t.id}', event)">-</div>`;
+        if (isEditMode && !t.isStatic) btn.innerHTML += `<button class="delete-badge" onclick="deleteCounter('${t.id}', event)">&times;</button>`;
+        btn.innerHTML += `<div class="tap-number">${t.count}</div><div class="tap-label">+1 ${t.name}</div>`;
+        grid.appendChild(btn);
+      });
+    }
+
+    function initSortable() {
+      if (sortableInstance) sortableInstance.destroy();
+      sortableInstance = new Sortable(document.getElementById('countersGrid'), { animation: 150, disabled: true, onEnd: function (evt) { const itemEl = trackers.splice(evt.oldIndex, 1)[0]; trackers.splice(evt.newIndex, 0, itemEl); renderProgressBars(); } });
+    }
+
+    async function syncData() {
+      if(isEditMode) toggleEditMode(); 
+      
+      // >>> IMPORTANT: PASTE YOUR APP SCRIPT URL HERE <<<
+      const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby_qijL2iFawSSLdNVakTDcFrOJbMilUSxUVa-boUZURMVWjp1A96xo1YjRO-eqz0IU/exec"; 
+      
+      const syncBtn = document.getElementById('syncBtn');
+      const originalText = syncBtn.innerText;
+      syncBtn.innerText = "SENDING...";
+      syncBtn.disabled = true;
+
+      let payload = { 
+        date: new Date().toLocaleString(), 
+        rep: repName, 
+        tier: currentTier, 
+        stats: trackers.map(t => ({ 
+          name: t.name, 
+          count: t.count, 
+          target: t.isStatic ? goals[currentTier][t.id] : t.target 
+        })) 
+      };
+
+      try {
+        if(GOOGLE_SCRIPT_URL !== "YOUR_WEB_APP_URL_HERE") {
+          await fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        }
+        
+        // Save to local vault
+        historyVault.unshift(payload); 
+        localStorage.setItem('lrte_vault', JSON.stringify(historyVault));
+        
+        alert(`⚡️ DATA SECURED & LOGGED ⚡️\n\nRep: ${repName}\nTier: ${currentTier}\n\n(Counters have been reset)`);
+        trackers.forEach(t => t.count = 0); 
+        renderAll();
+
+      } catch(e) {
+        alert("Error syncing to Google. Check your URL or connection.");
+        console.error(e);
+      } finally {
+        syncBtn.innerText = originalText;
+        syncBtn.disabled = false;
+      }
+    }
+
+    function renderVault() {
+      const container = document.getElementById('vaultContainer'); container.innerHTML = '';
+      if (historyVault.length === 0) return container.innerHTML = '<div class="empty-vault">NO LOGS FOUND.<br>TIME TO HIT THE DOORS.</div>';
+      historyVault.forEach(log => {
+        let statsHtml = log.stats.map(s => `<div>${s.name}: <span>${s.count}</span> / ${s.target}</div>`).join('');
+        container.innerHTML += `<div class="log-card"><div class="log-date">${log.date} | ${log.rep}</div><div class="log-stats">${statsHtml}</div></div>`;
+      });
+    }
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then(registration => console.log('ServiceWorker registered'))
+          .catch(err => console.log('ServiceWorker registration failed: ', err));
+      });
+    }
+  </script>
+</body>
+</html>
